@@ -50,7 +50,16 @@ int main()
         return EXIT_FAILURE;
     }
 
-    logger.LogInfo(std::format("Server is listening on port {}", 5123));
+    logger.LogInfo(std::format("Server is listening on localhost:{}", 5123));
+
+    const int client_fd = ::accept(listener_fd, nullptr, nullptr);
+    if (client_fd == -1)
+    {
+        logger.LogError("Failed to accept client connection");
+        return EXIT_FAILURE;
+    }
+
+    logger.LogInfo("Client connected");
 
     return EXIT_SUCCESS;
 }
