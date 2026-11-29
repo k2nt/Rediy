@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <format>
 #include <iostream>
 #include <netinet/in.h>
@@ -6,32 +7,33 @@
 #include "logging/logging.h"
 
 constexpr int MAX_PENDING_CONNECTIONS = 16;
+constexpr std::uint16_t SERVER_PORT = 5123;
+constexpr std::uint16_t BUFFER_SIZE = 1024;
 
 int main()
 {
     Logging::Logger logger{std::cout};
 
     // Create listening socket
-    const int listener_fd = ::socket(AF_INET, SOCK_STREAM, 0);
-    if (listener_fd == -1)
+    const int listenerFd = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (listenerFd == -1)
     {
         logger.LogError("Failed to create socket");
         return EXIT_FAILURE;
     }
 
     // Set listening socket options
-    // Use default for now
+    // Use default for now, so no setups are needed
 
     // Bind socket to an address and port
-    // Assume binding to localhost and port 5123 for now
 
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    addr.sin_port = htons(5123);
+    addr.sin_port = htons(SERVER_PORT);
 
     int bindResult = ::bind(
-        listener_fd, 
+        listenerFd, 
         reinterpret_cast<sockaddr*>(&addr), 
         sizeof(addr));
 
@@ -43,23 +45,38 @@ int main()
 
     // Start listening on the socket
 
-    int listenResult = ::listen(listener_fd, MAX_PENDING_CONNECTIONS);
+    int listenResult = ::listen(listenerFd, MAX_PENDING_CONNECTIONS);
     if (listenResult == -1)
     {
         logger.LogError("Failed to listen on socket");
         return EXIT_FAILURE;
     }
 
-    logger.LogInfo(std::format("Server is listening on localhost:{}", 5123));
+    logger.LogInfo(std::format("Server is listening on localhost:{}", SERVER_PORT));
 
-    const int client_fd = ::accept(listener_fd, nullptr, nullptr);
-    if (client_fd == -1)
+    // Accept a client connection from the listening socket
+
+    const int clientFd = ::accept(listenerFd, nullptr, nullptr);
+    if (clientFd == -1)
     {
         logger.LogError("Failed to accept client connection");
         return EXIT_FAILURE;
     }
 
     logger.LogInfo("Client connected");
+
+    // Read once from the connected client
+
+    char buffer[BUFFER_SIZE];
+
+    const ssize_t bytesRead = ::recv(clientFd, buffer, sizeof(buffer), 0);
+    if (bytesRead == -1)
+    {
+        logger.LogError("Failed to read from client");
+        return EXIT_FAILURE;
+    }
+
+    logger.LogInfo(std::format("Read {} bytes from client", bytesRead));
 
     return EXIT_SUCCESS;
 }
