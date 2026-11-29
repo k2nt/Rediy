@@ -32,7 +32,7 @@ TEST(Logging, FormatsColoredAndPlainLogLines)
             (logger.*testCase.log)("message");
 
             std::string pattern = useColor ? std::string(testCase.colorPattern) : "";
-            pattern += R"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z \[)";
+            pattern += R"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC \[)";
             pattern += testCase.level;
             pattern += R"(\] message)";
             if (useColor)
