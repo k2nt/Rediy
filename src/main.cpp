@@ -78,5 +78,17 @@ int main()
 
     logger.LogInfo(std::format("Read {} bytes from client", bytesRead));
 
+    // Send reply back to client
+    std::string_view reply{"Hello, client!\r\n"};
+
+    const ssize_t bytesSent = ::send(clientFd, reply.data(), reply.size(), 0);
+    if (bytesSent == -1)
+    {
+        logger.LogError("Failed to send reply to client");
+        return EXIT_FAILURE;
+    }
+
+    logger.LogInfo(std::format("Sent {} bytes to client", bytesSent));
+
     return EXIT_SUCCESS;
 }
