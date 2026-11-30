@@ -1,6 +1,7 @@
 #include <cstdint>
 #include <format>
 #include <iostream>
+#include <unistd.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 
@@ -24,6 +25,22 @@ int main()
 
     // Set listening socket options
     // Use default for now, so no setups are needed
+
+    const int enabled = 1;
+    const int setResult = ::setsockopt(
+        listenerFd, 
+        SOL_SOCKET, 
+        SO_REUSEADDR, 
+        &enabled, 
+        sizeof(enabled));
+
+    if (setResult == -1)
+    {
+        logger.LogError("Failed to set socket options");
+        return EXIT_FAILURE;
+    }
+
+    logger.LogInfo("Setting socket options");
 
     // Bind socket to an address and port
 
@@ -52,7 +69,10 @@ int main()
         return EXIT_FAILURE;
     }
 
-    logger.LogInfo(std::format("Server is listening on localhost:{}", SERVER_PORT));
+    logger.LogInfo(std::format(
+        "Server is listening on localhost:{} (fd={})",
+        SERVER_PORT,
+        listenerFd));
 
     // Accept a client connection from the listening socket
 
@@ -63,7 +83,7 @@ int main()
         return EXIT_FAILURE;
     }
 
-    logger.LogInfo("Client connected");
+    logger.LogInfo(std::format("Client connected (fd={})", clientFd));
 
     // Read once from the connected client
 
@@ -79,6 +99,7 @@ int main()
     logger.LogInfo(std::format("Read {} bytes from client", bytesRead));
 
     // Send reply back to client
+
     std::string_view reply{"Hello, client!\r\n"};
 
     const ssize_t bytesSent = ::send(clientFd, reply.data(), reply.size(), 0);
@@ -89,6 +110,15 @@ int main()
     }
 
     logger.LogInfo(std::format("Sent {} bytes to client", bytesSent));
+
+    int closeResult = ::close(clientFd);
+    if (closeResult == -1)
+    {
+        logger.LogError("Failed to close client socket");
+        return EXIT_FAILURE;
+    }
+
+    logger.LogInfo("Server shutting down");
 
     return EXIT_SUCCESS;
 }
