@@ -31,7 +31,7 @@ public:
     void LogError(std::string_view message);
 
 private:
-    void Log(LogLevel level, std::string_view message);
+    void log(LogLevel level, std::string_view message);
 };
 
 };
