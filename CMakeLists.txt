@@ -11,6 +11,7 @@ add_executable(Rediy
     src/logging/logger.cpp
     src/logging/logger.h
     src/logging/log_level.h
+    src/net/unique_fd.cpp
 )
 
 set_target_properties(Rediy PROPERTIES
