@@ -12,6 +12,8 @@ add_executable(Rediy
     src/logging/logger.h
     src/logging/log_level.h
     src/net/unique_fd.cpp
+    src/net/tcp_socket.h
+    src/net/tcp_socket.cpp
 )
 
 set_target_properties(Rediy PROPERTIES
