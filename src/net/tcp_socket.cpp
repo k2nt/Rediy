@@ -1,5 +1,6 @@
 #include <format>
 #include <system_error>
+#include <unistd.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -10,7 +11,7 @@
 namespace Net
 {
 
-UniqueFd CreateTcpListenerSocket()
+[[nodiscard]] UniqueFd CreateTcpListenerSocket()
 {
     int fd = ::socket(AF_INET, SOCK_STREAM, 0);
     if (fd == -1)
@@ -110,7 +111,7 @@ void ListenOnSocket(
     }
 }
 
-UniqueFd AcceptConnection(UniqueFd& socket)
+[[nodiscard]] UniqueFd AcceptConnection(UniqueFd& socket)
 {
     int clientFd = ::accept(socket.Get(), nullptr, nullptr);
     if (clientFd == -1)
@@ -124,7 +125,7 @@ UniqueFd AcceptConnection(UniqueFd& socket)
     return UniqueFd(clientFd);
 }
 
-std::vector<char> ReadFromSocket(UniqueFd& socket, std::size_t maxBytes)
+[[nodiscard]] std::vector<char> ReadFromSocket(UniqueFd& socket, std::size_t maxBytes)
 {
     if (maxBytes > Net::Default::MAX_BUFFER_SIZE_BYTES)
     {
@@ -149,6 +150,34 @@ std::vector<char> ReadFromSocket(UniqueFd& socket, std::size_t maxBytes)
 
     buffer.resize(bytesRead);
     return buffer;
+}
+
+std::size_t ReplyClient(UniqueFd& socket, std::span<const char> reply)
+{
+    const ssize_t bytesSent = ::send(
+        socket.Get(),
+        reply.data(),
+        reply.size(),
+        0);
+
+    if (bytesSent == -1)
+    {
+        throw std::system_error(
+            errno,
+            std::generic_category(),
+            "Failed to send reply to client");
+    }
+
+    return static_cast<std::size_t>(bytesSent);
+}
+
+void CloseSocket(UniqueFd& socket)
+{
+    const int closeResult = ::close(socket.Get());
+    if (closeResult == -1)
+    {
+        throw std::system_error(errno, std::generic_category(), "Failed to close socket");
+    }
 }
 
 }

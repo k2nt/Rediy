@@ -47,25 +47,13 @@ int main()
     logger.LogInfo(std::format("Read {} bytes from client", clientData.size()));
 
     // Send reply back to client
-
-    std::string_view reply{"Hello, client!\r\n"};
-
-    const ssize_t bytesSent = ::send(clientFd.Get(), reply.data(), reply.size(), 0);
-    if (bytesSent == -1)
-    {
-        logger.LogError("Failed to send reply to client");
-        return EXIT_FAILURE;
-    }
-
+    constexpr std::string_view response = "Hello, client!\r\n";
+    const std::size_t bytesSent = Net::ReplyClient(clientFd, response);
     logger.LogInfo(std::format("Sent {} bytes to client", bytesSent));
 
-    int closeResult = ::close(clientFd.Get());
-    if (closeResult == -1)
-    {
-        logger.LogError("Failed to close client socket");
-        return EXIT_FAILURE;
-    }
-
+    // Close client and listening sockets
+    Net::CloseSocket(clientFd);
+    Net::CloseSocket(listenSocket);
     logger.LogInfo("Server shutting down");
 
     return EXIT_SUCCESS;

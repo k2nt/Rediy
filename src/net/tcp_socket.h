@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <span>
 #include <string>
 #include <cstdint>
 
@@ -73,6 +74,24 @@ void ListenOnSocket(
  * @return A vector containing the bytes read.
  * @throws std::system_error If the read operation fails.
  */
-std::vector<char> ReadFromSocket(UniqueFd& socket, std::size_t maxBytes);
+[[nodiscard]] std::vector<char> ReadFromSocket(UniqueFd& socket, std::size_t maxBytes);
+
+/**
+ * Sends a reply to a connected TCP client.
+ *
+ * @param socket The socket to send the reply to. The caller retains ownership.
+ * @param reply The data to send.
+ * @return The number of bytes sent.
+ * @throws std::system_error If the send operation fails.
+ */
+std::size_t ReplyClient(UniqueFd& socket, std::span<const char> reply);
+
+/**
+ * Closes a TCP socket.
+ *
+ * @param socket The socket to close. The caller retains ownership.
+ * @throws std::system_error If the close operation fails.
+ */
+void CloseSocket(UniqueFd& socket);
 
 }
