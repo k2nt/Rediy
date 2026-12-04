@@ -28,6 +28,21 @@ private:
     {
         return m_fd >= 0;
     }
+
+    void closeSocket() const
+    {
+        if (this->valid())
+        {
+            const int closeResult = ::close(m_fd);
+            if (closeResult == -1)
+            {
+                throw std::system_error(
+                    errno, 
+                    std::generic_category(), 
+                    "Failed to close socket");
+            }
+        }
+    }
 };
 
 }

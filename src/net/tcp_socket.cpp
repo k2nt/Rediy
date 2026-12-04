@@ -171,16 +171,4 @@ std::size_t ReplyClient(UniqueFd& socket, std::span<const char> reply)
     return static_cast<std::size_t>(bytesSent);
 }
 
-void CloseSocket(UniqueFd& socket)
-{
-    const int closeResult = ::close(socket.Get());
-    if (closeResult == -1)
-    {
-        throw std::system_error(
-            errno, 
-            std::generic_category(), 
-            "Failed to close socket");
-    }
-}
-
 }

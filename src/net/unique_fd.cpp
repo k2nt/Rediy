@@ -11,10 +11,7 @@ UniqueFd::UniqueFd(int fd)
 
 UniqueFd::~UniqueFd()
 {
-    if (this->valid())
-    {
-        ::close(this->m_fd);
-    }
+    this->closeSocket();
 }
 
 UniqueFd::UniqueFd(UniqueFd&& other)
@@ -27,11 +24,7 @@ UniqueFd& UniqueFd::operator=(UniqueFd&& other)
 {
     if (this != &other)
     {
-        if (this->valid())
-        {
-            ::close(this->m_fd);
-        }
-
+        this->closeSocket();
         this->m_fd = other.m_fd;
         other.m_fd = -1;
     }

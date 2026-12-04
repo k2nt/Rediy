@@ -51,9 +51,6 @@ int main()
     const std::size_t bytesSent = Net::ReplyClient(clientFd, response);
     logger.LogInfo(std::format("Sent {} bytes to client", bytesSent));
 
-    // Close client and listening sockets
-    Net::CloseSocket(clientFd);
-    Net::CloseSocket(listenSocket);
     logger.LogInfo("Server shutting down");
 
     return EXIT_SUCCESS;
