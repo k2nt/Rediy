@@ -8,8 +8,6 @@
 #include "net/net.h"
 #include "logging/logging.h"
 
-constexpr int MAX_PENDING_CONNECTIONS = 16;
-constexpr std::uint16_t SERVER_PORT = 5123;
 constexpr std::uint16_t BUFFER_SIZE = 1024;
 
 int main()
@@ -32,17 +30,12 @@ int main()
         Net::Default::SERVER_PORT);
 
     // Start listening on the socket
-
-    int listenResult = ::listen(listenSocket.Get(), MAX_PENDING_CONNECTIONS);
-    if (listenResult == -1)
-    {
-        logger.LogError("Failed to listen on socket");
-        return EXIT_FAILURE;
-    }
+    Net::ListenOnSocket(listenSocket, Net::Default::MAX_CONNECTIONS);
 
     logger.LogInfo(std::format(
-        "Server is listening on localhost:{} (fd={})",
-        SERVER_PORT,
+        "Server is listening on {}:{} [fd={}]",
+        Net::Default::LOOPBACK_ADDRESS,
+        Net::Default::SERVER_PORT,
         listenSocket.Get()));
 
     // Accept a client connection from the listening socket

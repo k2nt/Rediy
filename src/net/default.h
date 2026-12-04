@@ -9,5 +9,6 @@ namespace Net::Default
 inline constexpr std::string LOOPBACK_ADDRESS = "127.0.0.1";
 inline constexpr std::uint16_t SERVER_PORT = 5123;
 inline constexpr int MAX_CONNECTIONS = 16;
+inline constexpr std::size_t BUFFER_SIZE_BYTES = 1024;
 
 }
