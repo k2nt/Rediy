@@ -3,7 +3,7 @@
 
 #include "unique_fd.h"
 
-namespace Net
+namespace Net::Fd
 {
 
 UniqueFd::UniqueFd(int fd)

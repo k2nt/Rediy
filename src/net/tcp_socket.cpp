@@ -6,12 +6,12 @@
 #include <sys/socket.h>
 
 #include "tcp_socket.h"
-#include "unique_fd.h"
+#include "fd/unique_fd.h"
 
 namespace Net
 {
 
-[[nodiscard]] UniqueFd CreateTcpListenerSocket()
+[[nodiscard]] Fd::UniqueFd CreateTcpListenerSocket()
 {
     int fd = ::socket(AF_INET, SOCK_STREAM, 0);
     if (fd == -1)
@@ -22,10 +22,10 @@ namespace Net
             "Failed to create socket");
     }
 
-    return UniqueFd(fd);
+    return Fd::UniqueFd(fd);
 }
 
-void EnableAddressReuse(UniqueFd& socket)
+void EnableAddressReuse(Fd::UniqueFd& socket)
 {
     const int enabled = 1;
 
@@ -46,7 +46,7 @@ void EnableAddressReuse(UniqueFd& socket)
 }
 
 void BindAddressToSocket(
-    UniqueFd& socket,
+    Fd::UniqueFd& socket,
     const std::string& address,
     const std::uint16_t port)
 {
@@ -96,7 +96,7 @@ void BindAddressToSocket(
 }
 
 void ListenOnSocket(
-    UniqueFd& socket,
+    Fd::UniqueFd& socket,
     const int backlog)
 {
     if (backlog <= 0)
@@ -111,7 +111,7 @@ void ListenOnSocket(
     }
 }
 
-[[nodiscard]] UniqueFd AcceptConnection(UniqueFd& socket)
+[[nodiscard]] Fd::UniqueFd AcceptConnection(Fd::UniqueFd& socket)
 {
     const int clientFd = ::accept(socket.Get(), nullptr, nullptr);
     if (clientFd == -1)
@@ -122,10 +122,10 @@ void ListenOnSocket(
             "Failed to accept connection");
     }
 
-    return UniqueFd(clientFd);
+    return Fd::UniqueFd(clientFd);
 }
 
-[[nodiscard]] std::vector<char> ReadFromSocket(UniqueFd& socket, std::size_t maxBytes)
+[[nodiscard]] std::vector<char> ReadFromSocket(Fd::UniqueFd& socket, std::size_t maxBytes)
 {
     if (maxBytes > Net::Default::MAX_BUFFER_SIZE_BYTES)
     {
@@ -152,7 +152,7 @@ void ListenOnSocket(
     return buffer;
 }
 
-std::size_t ReplyClient(UniqueFd& socket, std::span<const char> reply)
+std::size_t ReplyClient(Fd::UniqueFd& socket, std::span<const char> reply)
 {
     const ssize_t bytesSent = ::send(
         socket.Get(),

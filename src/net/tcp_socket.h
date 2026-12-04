@@ -5,8 +5,8 @@
 #include <string>
 #include <cstdint>
 
-#include "default.h"
-#include "unique_fd.h"
+#include "default/default.h"
+#include "fd/unique_fd.h"
 
 namespace Net
 {
@@ -17,7 +17,7 @@ namespace Net
  * @return An owning descriptor for the new socket.
  * @throws std::system_error If socket creation fails.
  */
-[[nodiscard]] UniqueFd CreateTcpListenerSocket();
+[[nodiscard]] Fd::UniqueFd CreateTcpListenerSocket();
 
 /**
  * Enables SO_REUSEADDR before binding. This can allow a server to restart
@@ -27,7 +27,7 @@ namespace Net
  * @param socket The socket to configure. The caller retains ownership.
  * @throws std::system_error If setting the option fails.
  */
-void EnableAddressReuse(UniqueFd& socket);
+void EnableAddressReuse(Fd::UniqueFd& socket);
 
 /**
  * Binds an IPv4 socket to a local address and port without starting to listen.
@@ -39,7 +39,7 @@ void EnableAddressReuse(UniqueFd& socket);
  * @throws std::system_error If IPv4 conversion is unsupported or binding fails.
  */
 void BindAddressToSocket(
-    UniqueFd& socket, 
+    Fd::UniqueFd& socket, 
     const std::string& address = Net::Default::LOOPBACK_ADDRESS, 
     const std::uint16_t port = Net::Default::SERVER_PORT);
 
@@ -52,7 +52,7 @@ void BindAddressToSocket(
  * @throws std::system_error If the listen operation fails.
  */
 void ListenOnSocket(
-    UniqueFd& socket,
+    Fd::UniqueFd& socket,
     const int backlog = Net::Default::MAX_CONNECTIONS);
 
 /**
@@ -64,7 +64,7 @@ void ListenOnSocket(
  * @return An owning descriptor for the new connection.
  * @throws std::system_error If the accept operation fails.
  */
-[[nodiscard]] UniqueFd AcceptConnection(UniqueFd& socket);
+[[nodiscard]] Fd::UniqueFd AcceptConnection(Fd::UniqueFd& socket);
 
 /**
  * Reads up to maxBytes from a connected TCP socket.
@@ -74,7 +74,7 @@ void ListenOnSocket(
  * @return A vector containing the bytes read.
  * @throws std::system_error If the read operation fails.
  */
-[[nodiscard]] std::vector<char> ReadFromSocket(UniqueFd& socket, std::size_t maxBytes);
+[[nodiscard]] std::vector<char> ReadFromSocket(Fd::UniqueFd& socket, std::size_t maxBytes);
 
 /**
  * Sends a reply to a connected TCP client.
@@ -84,7 +84,7 @@ void ListenOnSocket(
  * @return The number of bytes sent.
  * @throws std::system_error If the send operation fails.
  */
-std::size_t ReplyClient(UniqueFd& socket, std::span<const char> reply);
+std::size_t ReplyClient(Fd::UniqueFd& socket, std::span<const char> reply);
 
 /**
  * Closes a TCP socket.
@@ -92,6 +92,6 @@ std::size_t ReplyClient(UniqueFd& socket, std::span<const char> reply);
  * @param socket The socket to close. The caller retains ownership.
  * @throws std::system_error If the close operation fails.
  */
-void CloseSocket(UniqueFd& socket);
+void CloseSocket(Fd::UniqueFd& socket);
 
 }

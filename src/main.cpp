@@ -15,7 +15,7 @@ int main()
     Logging::Logger logger{std::cout};
 
     // Create listening socket
-    Net::UniqueFd listenSocket = Net::CreateTcpListenerSocket();
+    Net::Fd::UniqueFd listenSocket = Net::CreateTcpListenerSocket();
     logger.LogInfo("Created listening socket");
 
     // Set listening socket options
@@ -39,7 +39,7 @@ int main()
         listenSocket.Get()));
 
     // Accept a client connection from the listening socket
-    Net::UniqueFd clientFd = Net::AcceptConnection(listenSocket);
+    Net::Fd::UniqueFd clientFd = Net::AcceptConnection(listenSocket);
     logger.LogInfo(std::format("Client connected [fd={}]", clientFd.Get()));
 
     // Read once from the connected client

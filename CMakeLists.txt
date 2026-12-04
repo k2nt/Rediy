@@ -11,12 +11,17 @@ add_executable(Rediy
     src/logging/logger.cpp
     src/logging/logger.h
     src/logging/log_level.h
-    src/net/unique_fd.cpp
+    src/net/fd/unique_fd.h
+    src/net/fd/unique_fd.cpp
     src/net/tcp_socket.h
     src/net/tcp_socket.cpp
-    src/net/default.h
+    src/net/default/default.h
     src/net/net.h
     src/net/tcp_config.h
+)
+
+target_include_directories(Rediy PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 
 set_target_properties(Rediy PROPERTIES
@@ -45,6 +50,10 @@ if(BUILD_TESTING)
         tests/smoke_test.cpp
         tests/logging_test.cpp
         src/logging/logger.cpp
+    )
+
+    target_include_directories(Rediy_tests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
     )
 
     set_target_properties(Rediy_tests PROPERTIES
