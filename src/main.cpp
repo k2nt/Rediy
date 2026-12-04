@@ -43,17 +43,8 @@ int main()
     logger.LogInfo(std::format("Client connected [fd={}]", clientFd.Get()));
 
     // Read once from the connected client
-
-    char buffer[BUFFER_SIZE];
-
-    const ssize_t bytesRead = ::recv(clientFd.Get(), buffer, sizeof(buffer), 0);
-    if (bytesRead == -1)
-    {
-        logger.LogError("Failed to read from client");
-        return EXIT_FAILURE;
-    }
-
-    logger.LogInfo(std::format("Read {} bytes from client", bytesRead));
+    std::vector<char> clientData = Net::ReadFromSocket(clientFd, BUFFER_SIZE);
+    logger.LogInfo(std::format("Read {} bytes from client", clientData.size()));
 
     // Send reply back to client
 

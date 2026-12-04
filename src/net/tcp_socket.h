@@ -1,6 +1,6 @@
 #pragma once
 
-#include <span>
+#include <vector>
 #include <string>
 #include <cstdint>
 
@@ -16,7 +16,7 @@ namespace Net
  * @return An owning descriptor for the new socket.
  * @throws std::system_error If socket creation fails.
  */
-UniqueFd CreateTcpListenerSocket();
+[[nodiscard]] UniqueFd CreateTcpListenerSocket();
 
 /**
  * Enables SO_REUSEADDR before binding. This can allow a server to restart
@@ -63,15 +63,16 @@ void ListenOnSocket(
  * @return An owning descriptor for the new connection.
  * @throws std::system_error If the accept operation fails.
  */
-UniqueFd AcceptConnection(UniqueFd& socket);
+[[nodiscard]] UniqueFd AcceptConnection(UniqueFd& socket);
 
 /**
- * Reads data from a connected TCP socket into the provided buffer.
+ * Reads up to maxBytes from a connected TCP socket.
  *
  * @param socket The socket to read from. The caller retains ownership.
- * @param buffer The buffer to store the received data.
+ * @param maxBytes The maximum number of bytes to read.
+ * @return A vector containing the bytes read.
  * @throws std::system_error If the read operation fails.
  */
-void ReadFromSocket(UniqueFd& socket, std::span<char> buffer);
+std::vector<char> ReadFromSocket(UniqueFd& socket, std::size_t maxBytes);
 
 }

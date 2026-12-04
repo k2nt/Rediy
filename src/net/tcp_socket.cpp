@@ -124,9 +124,31 @@ UniqueFd AcceptConnection(UniqueFd& socket)
     return UniqueFd(clientFd);
 }
 
-void ReadFromSocket(UniqueFd& socket, std::span<char> buffer)
+std::vector<char> ReadFromSocket(UniqueFd& socket, std::size_t maxBytes)
 {
+    if (maxBytes > Net::Default::MAX_BUFFER_SIZE_BYTES)
+    {
+        throw std::invalid_argument("maxBytes exceeds the maximum buffer size");
+    }
 
+    std::vector<char> buffer(maxBytes);
+
+    const ssize_t bytesRead = ::recv(
+        socket.Get(), 
+        buffer.data(), 
+        buffer.size(), 
+        0);
+
+    if (bytesRead == -1)
+    {
+        throw std::system_error(
+            errno, 
+            std::generic_category(), 
+            "Failed to read from socket");
+    }
+
+    buffer.resize(bytesRead);
+    return buffer;
 }
 
 }
