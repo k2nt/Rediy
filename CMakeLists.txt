@@ -16,6 +16,7 @@ add_executable(Rediy
     src/net/tcp_socket.cpp
     src/net/default.h
     src/net/net.h
+    src/net/tcp_config.h
 )
 
 set_target_properties(Rediy PROPERTIES
