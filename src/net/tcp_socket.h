@@ -7,4 +7,6 @@ namespace Net
 
 UniqueFd CreateTcpListenerSocket();
 
+void EnableAddressReuse(UniqueFd& socket);
+
 }

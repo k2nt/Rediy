@@ -18,13 +18,13 @@ public:
     UniqueFd& operator=(const UniqueFd&) = delete;
 
     // Allow move semantic
-    UniqueFd(UniqueFd&&) noexcept;
-    UniqueFd& operator=(UniqueFd&&) noexcept;
+    UniqueFd(UniqueFd&&);
+    UniqueFd& operator=(UniqueFd&&);
 
-    [[nodiscard]] int Get() const noexcept;
+    [[nodiscard]] int Get() const;
 
 private:
-    [[nodiscard]] bool valid() const noexcept
+    [[nodiscard]] bool valid() const
     {
         return m_fd >= 0;
     }

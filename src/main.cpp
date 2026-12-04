@@ -5,6 +5,7 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 
+#include "net/net.h"
 #include "logging/logging.h"
 
 constexpr int MAX_PENDING_CONNECTIONS = 16;
@@ -16,31 +17,13 @@ int main()
     Logging::Logger logger{std::cout};
 
     // Create listening socket
-    const int listenerFd = ::socket(AF_INET, SOCK_STREAM, 0);
-    if (listenerFd == -1)
-    {
-        logger.LogError("Failed to create socket");
-        return EXIT_FAILURE;
-    }
+    Net::UniqueFd listenSocket = Net::CreateTcpListenerSocket();
+    logger.LogInfo("Created listening socket");
 
     // Set listening socket options
     // Use default for now, so no setups are needed
-
-    const int enabled = 1;
-    const int setResult = ::setsockopt(
-        listenerFd, 
-        SOL_SOCKET, 
-        SO_REUSEADDR, 
-        &enabled, 
-        sizeof(enabled));
-
-    if (setResult == -1)
-    {
-        logger.LogError("Failed to set socket options");
-        return EXIT_FAILURE;
-    }
-
-    logger.LogInfo("Setting socket options");
+    Net::EnableAddressReuse(listenSocket);
+    logger.LogInfo("Configured listening socket");
 
     // Bind socket to an address and port
 
@@ -50,7 +33,7 @@ int main()
     addr.sin_port = htons(SERVER_PORT);
 
     int bindResult = ::bind(
-        listenerFd, 
+        listenSocket.Get(), 
         reinterpret_cast<sockaddr*>(&addr), 
         sizeof(addr));
 
@@ -62,7 +45,7 @@ int main()
 
     // Start listening on the socket
 
-    int listenResult = ::listen(listenerFd, MAX_PENDING_CONNECTIONS);
+    int listenResult = ::listen(listenSocket.Get(), MAX_PENDING_CONNECTIONS);
     if (listenResult == -1)
     {
         logger.LogError("Failed to listen on socket");
@@ -72,11 +55,11 @@ int main()
     logger.LogInfo(std::format(
         "Server is listening on localhost:{} (fd={})",
         SERVER_PORT,
-        listenerFd));
+        listenSocket.Get()));
 
     // Accept a client connection from the listening socket
 
-    const int clientFd = ::accept(listenerFd, nullptr, nullptr);
+    const int clientFd = ::accept(listenSocket.Get(), nullptr, nullptr);
     if (clientFd == -1)
     {
         logger.LogError("Failed to accept client connection");

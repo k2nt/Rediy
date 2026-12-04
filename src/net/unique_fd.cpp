@@ -7,13 +7,7 @@ namespace Net
 {
 
 UniqueFd::UniqueFd(int fd)
-    : m_fd(fd)
-{
-    if (!this->valid())
-    {
-        throw std::runtime_error("Invalid file descriptor");
-    }
-}
+    : m_fd(fd) {}
 
 UniqueFd::~UniqueFd()
 {
@@ -23,13 +17,13 @@ UniqueFd::~UniqueFd()
     }
 }
 
-UniqueFd::UniqueFd(UniqueFd&& other) noexcept
+UniqueFd::UniqueFd(UniqueFd&& other)
 {
     this->m_fd = other.m_fd;
     other.m_fd = -1;
 }
 
-UniqueFd& UniqueFd::operator=(UniqueFd&& other) noexcept
+UniqueFd& UniqueFd::operator=(UniqueFd&& other)
 {
     if (this != &other)
     {
@@ -45,6 +39,9 @@ UniqueFd& UniqueFd::operator=(UniqueFd&& other) noexcept
     return *this;
 }
 
-
+int UniqueFd::Get() const
+{
+    return this->m_fd;
+}
 
 }
