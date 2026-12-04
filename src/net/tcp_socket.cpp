@@ -110,4 +110,23 @@ void ListenOnSocket(
     }
 }
 
+UniqueFd AcceptConnection(UniqueFd& socket)
+{
+    int clientFd = ::accept(socket.Get(), nullptr, nullptr);
+    if (clientFd == -1)
+    {
+        throw std::system_error(
+            errno, 
+            std::generic_category(), 
+            "Failed to accept connection");
+    }
+
+    return UniqueFd(clientFd);
+}
+
+void ReadFromSocket(UniqueFd& socket, std::span<char> buffer)
+{
+
+}
+
 }

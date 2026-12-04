@@ -1,5 +1,6 @@
 #pragma once
 
+#include <span>
 #include <string>
 #include <cstdint>
 
@@ -52,5 +53,25 @@ void BindAddressToSocket(
 void ListenOnSocket(
     UniqueFd& socket,
     const int backlog = Net::Default::MAX_CONNECTIONS);
+
+/**
+ * Accepts an incoming connection on a listening socket. 
+ * Creates a client socket for the accepted connection.
+ * This operation blocks until a connection is available.
+ *
+ * @param socket The listening socket. The caller retains ownership.
+ * @return An owning descriptor for the new connection.
+ * @throws std::system_error If the accept operation fails.
+ */
+UniqueFd AcceptConnection(UniqueFd& socket);
+
+/**
+ * Reads data from a connected TCP socket into the provided buffer.
+ *
+ * @param socket The socket to read from. The caller retains ownership.
+ * @param buffer The buffer to store the received data.
+ * @throws std::system_error If the read operation fails.
+ */
+void ReadFromSocket(UniqueFd& socket, std::span<char> buffer);
+
 }
- 

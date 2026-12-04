@@ -39,21 +39,14 @@ int main()
         listenSocket.Get()));
 
     // Accept a client connection from the listening socket
-
-    const int clientFd = ::accept(listenSocket.Get(), nullptr, nullptr);
-    if (clientFd == -1)
-    {
-        logger.LogError("Failed to accept client connection");
-        return EXIT_FAILURE;
-    }
-
-    logger.LogInfo(std::format("Client connected (fd={})", clientFd));
+    Net::UniqueFd clientFd = Net::AcceptConnection(listenSocket);
+    logger.LogInfo(std::format("Client connected [fd={}]", clientFd.Get()));
 
     // Read once from the connected client
 
     char buffer[BUFFER_SIZE];
 
-    const ssize_t bytesRead = ::recv(clientFd, buffer, sizeof(buffer), 0);
+    const ssize_t bytesRead = ::recv(clientFd.Get(), buffer, sizeof(buffer), 0);
     if (bytesRead == -1)
     {
         logger.LogError("Failed to read from client");
@@ -66,7 +59,7 @@ int main()
 
     std::string_view reply{"Hello, client!\r\n"};
 
-    const ssize_t bytesSent = ::send(clientFd, reply.data(), reply.size(), 0);
+    const ssize_t bytesSent = ::send(clientFd.Get(), reply.data(), reply.size(), 0);
     if (bytesSent == -1)
     {
         logger.LogError("Failed to send reply to client");
@@ -75,7 +68,7 @@ int main()
 
     logger.LogInfo(std::format("Sent {} bytes to client", bytesSent));
 
-    int closeResult = ::close(clientFd);
+    int closeResult = ::close(clientFd.Get());
     if (closeResult == -1)
     {
         logger.LogError("Failed to close client socket");
