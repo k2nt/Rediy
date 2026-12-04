@@ -1,0 +1,13 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+namespace Net::Default
+{
+
+inline constexpr std::string LOOPBACK_ADDRESS = "127.0.0.1";
+inline constexpr std::uint16_t SERVER_PORT = 5123;
+inline constexpr int MAX_CONNECTIONS = 16;
+
+}

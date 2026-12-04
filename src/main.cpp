@@ -26,22 +26,10 @@ int main()
     logger.LogInfo("Configured listening socket");
 
     // Bind socket to an address and port
-
-    sockaddr_in addr{};
-    addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    addr.sin_port = htons(SERVER_PORT);
-
-    int bindResult = ::bind(
-        listenSocket.Get(), 
-        reinterpret_cast<sockaddr*>(&addr), 
-        sizeof(addr));
-
-    if (bindResult == -1)
-    {
-        logger.LogError("Failed to bind socket");
-        return EXIT_FAILURE;
-    }
+    Net::BindAddressToSocket(
+        listenSocket, 
+        Net::Default::LOOPBACK_ADDRESS, 
+        Net::Default::SERVER_PORT);
 
     // Start listening on the socket
 

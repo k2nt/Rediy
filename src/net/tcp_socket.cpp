@@ -1,6 +1,10 @@
+#include <format>
 #include <system_error>
+#include <arpa/inet.h>
+#include <netinet/in.h>
 #include <sys/socket.h>
 
+#include "tcp_socket.h"
 #include "unique_fd.h"
 
 namespace Net
@@ -23,7 +27,7 @@ UniqueFd CreateTcpListenerSocket()
 void EnableAddressReuse(UniqueFd& socket)
 {
     int enabled = 1;
-    
+
     int optResult = ::setsockopt(
         socket.Get(), 
         SOL_SOCKET, 
@@ -37,6 +41,72 @@ void EnableAddressReuse(UniqueFd& socket)
             errno, 
             std::generic_category(), 
             "Failed to set socket options");
+    }
+}
+
+void BindAddressToSocket(
+    UniqueFd& socket,
+    const std::string& address,
+    const std::uint16_t port)
+{
+    if (address.empty())
+    {
+        throw std::invalid_argument("Address cannot be empty");
+    }
+
+    if (address.size() >= INET_ADDRSTRLEN)
+    {
+        throw std::invalid_argument("Address is too long");
+    }
+
+    if (address.find('\0') != std::string::npos)
+    {
+        throw std::invalid_argument("Address contains a null byte");
+    }
+
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+
+    const int addrParsed = ::inet_pton(
+        AF_INET,
+        address.c_str(),
+        &addr.sin_addr);
+
+    if (addrParsed == 0)
+    {
+        throw std::invalid_argument(std::format("Invalid IPv4 address: {}", address));
+    }
+    
+    if (addrParsed == -1)
+    {
+        throw std::system_error(errno, std::generic_category(), "inet_pton");
+    }
+
+    const int bindResult = ::bind(
+        socket.Get(),
+        reinterpret_cast<const sockaddr*>(&addr),
+        sizeof(addr));
+
+    if (bindResult == -1)
+    {
+        throw std::system_error(errno, std::generic_category(), "Failed to bind socket");
+    }
+}
+
+void ListenOnSocket(
+    UniqueFd& socket,
+    const int backlog)
+{
+    if (backlog <= 0)
+    {
+        throw std::invalid_argument("Backlog must be positive");
+    }
+
+    const int listenResult = ::listen(socket.Get(), backlog);
+    if (listenResult == -1)
+    {
+        throw std::system_error(errno, std::generic_category(), "Failed to listen on socket");
     }
 }
 
