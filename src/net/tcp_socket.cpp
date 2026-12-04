@@ -27,7 +27,7 @@ namespace Net
 
 void EnableAddressReuse(UniqueFd& socket)
 {
-    int enabled = 1;
+    const int enabled = 1;
 
     int optResult = ::setsockopt(
         socket.Get(), 
@@ -113,7 +113,7 @@ void ListenOnSocket(
 
 [[nodiscard]] UniqueFd AcceptConnection(UniqueFd& socket)
 {
-    int clientFd = ::accept(socket.Get(), nullptr, nullptr);
+    const int clientFd = ::accept(socket.Get(), nullptr, nullptr);
     if (clientFd == -1)
     {
         throw std::system_error(
@@ -176,7 +176,10 @@ void CloseSocket(UniqueFd& socket)
     const int closeResult = ::close(socket.Get());
     if (closeResult == -1)
     {
-        throw std::system_error(errno, std::generic_category(), "Failed to close socket");
+        throw std::system_error(
+            errno, 
+            std::generic_category(), 
+            "Failed to close socket");
     }
 }
 
