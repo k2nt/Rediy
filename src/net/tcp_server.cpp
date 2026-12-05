@@ -32,15 +32,17 @@ void TcpServer::Run()
         this->m_config.port,
         m_socket.Get()));
 
-    Fd::UniqueFd clientSocket = this->acceptConnection();
-    m_logger.LogInfo(std::format("Client connected [fd={}]", clientSocket.Get()));
+    for (;;)
+    {
+        Fd::UniqueFd clientSocket = this->acceptConnection();
 
-    std::vector<char> clientData = this->readFromSocket(clientSocket, m_config.readBufferSizeBytes);
-    m_logger.LogInfo(std::format("Read {} bytes from client", clientData.size()));
-
-    constexpr std::string_view response = "Hello, client!\r\n";
-    const std::size_t bytesSent = this->replyClient(clientSocket, response);
-    m_logger.LogInfo(std::format("Sent {} bytes to client", bytesSent));
+        m_logger.LogDebug(
+            std::format(
+                "Client connected [fd={}]", 
+                clientSocket.Get()));
+                
+        this->handleClient(clientSocket);
+    }
 }
 
 Fd::UniqueFd TcpServer::createListenerSocket()
@@ -140,13 +142,26 @@ void TcpServer::listenOnSocket()
 
 Fd::UniqueFd TcpServer::acceptConnection()
 {
-    const int clientFd = ::accept(m_socket.Get(), nullptr, nullptr);
-    if (clientFd == -1)
+    int clientFd = -1;
+
+    while (true)
     {
-        throw std::system_error(
-            errno, 
-            std::generic_category(), 
-            "Failed to accept connection");
+        clientFd = ::accept(m_socket.Get(), nullptr, nullptr);
+        if (clientFd == -1)
+        {
+            if (errno == EINTR)
+            {
+                // Interrupted by signal before accepting; safe to retry
+                continue;
+            }
+
+            throw std::system_error(
+                errno, 
+                std::generic_category(), 
+                "Failed to accept connection");
+        }
+
+        break;
     }
 
     return Fd::UniqueFd(clientFd);
@@ -166,41 +181,109 @@ std::vector<char> TcpServer::readFromSocket(const Fd::UniqueFd& clientSocket, st
 
     std::vector<char> buffer(maxBytes);
 
-    const ssize_t bytesRead = ::recv(
-        clientSocket.Get(), 
-        buffer.data(), 
-        buffer.size(), 
-        0);
-
-    if (bytesRead == -1)
+    while (true)
     {
-        throw std::system_error(
-            errno, 
-            std::generic_category(), 
-            "Failed to read from socket");
+        const ssize_t bytesRead = ::recv(
+            clientSocket.Get(), 
+            buffer.data(), 
+            buffer.size(), 
+            0);
+
+        if (bytesRead == -1)
+        {
+            if (errno == EINTR)
+            {
+                // Interrupted by signal before reading; safe to retry
+                continue;
+            }
+
+            throw std::system_error(
+                errno, 
+                std::generic_category(), 
+                "Failed to read from socket");
+        }
+
+        buffer.resize(static_cast<std::size_t>(bytesRead));
+        break;
     }
 
-    buffer.resize(static_cast<std::size_t>(bytesRead));
     return buffer;
 }
 
-std::size_t TcpServer::replyClient(const Fd::UniqueFd& clientSocket, std::span<const char> reply)
+std::size_t TcpServer::replyClient(
+    const Fd::UniqueFd& clientSocket, 
+    std::span<const char> reply)
 {
-    const ssize_t bytesSent = ::send(
-        clientSocket.Get(),
-        reply.data(),
-        reply.size(),
-        0);
+    std::size_t totalSent = 0;
 
-    if (bytesSent == -1)
+    while (!reply.empty())
     {
-        throw std::system_error(
-            errno,
-            std::generic_category(),
-            "Failed to send reply to client");
+        const ssize_t bytesSent = ::send(
+            clientSocket.Get(),
+            reply.data(),
+            reply.size(),
+            0);
+
+        if (bytesSent == -1)
+        {
+            if (errno == EINTR)
+            {
+                // Interrupted by signal before sending; safe to retry
+                continue;
+            }
+
+            throw std::system_error(
+                errno,
+                std::generic_category(),
+                "Failed to send reply to client");
+        }
+
+        if (bytesSent == 0)
+        {
+            throw std::system_error(
+                EPIPE,
+                std::generic_category(),
+                "Connection closed while sending reply: Broken pipe");
+        }
+
+        const auto sent = static_cast<std::size_t>(bytesSent);
+        totalSent += sent;
+        reply = reply.subspan(sent);
     }
 
-    return static_cast<std::size_t>(bytesSent);
+    return totalSent;
+}
+
+void TcpServer::handleClient(const Fd::UniqueFd& clientSocket)
+{
+    while (true)
+    {
+        std::vector<char> clientData = this->readFromSocket(
+            clientSocket, 
+            m_config.readBufferSizeBytes);
+
+        m_logger.LogDebug(
+            std::format(
+                "[TcpServer::handleClient] Read {} bytes from client", 
+                clientData.size()));
+
+        if (clientData.empty())
+        {
+            m_logger.LogDebug(
+                std::format(
+                    "[TcpServer::handleClient] Client socket disconnected [fd={}]", 
+                    clientSocket.Get()));
+
+            break;
+        }
+
+        constexpr std::string_view response = "+PONG\r\n";
+        const std::size_t bytesSent = this->replyClient(clientSocket, response);
+        m_logger.LogDebug(
+            std::format(
+                "[TcpServer::handleClient] Sent {} bytes to client", 
+                bytesSent));
+    }
 }
 
 }

@@ -32,6 +32,7 @@ private:
     Fd::UniqueFd acceptConnection();
     [[nodiscard]] std::vector<char> readFromSocket(const Fd::UniqueFd& clientSocket, std::size_t maxBytes);
     std::size_t replyClient(const Fd::UniqueFd& clientSocket, std::span<const char> reply);
+    void handleClient(const Fd::UniqueFd& clientSocket);
 
 private:
     Logging::Logger& m_logger;
