@@ -1,3 +1,4 @@
+#include <csignal>
 #include <cstdlib>
 #include <exception>
 #include <iostream>
@@ -7,6 +8,10 @@
 
 int main()
 {
+    // Ignore SIGPIPE signals to prevent the program from terminating when writing to a closed socket
+    // Without this, writing to a closed client socket would generate a SIGPIPE signal and terminate the program
+    std::signal(SIGPIPE, SIG_IGN);
+
     Logging::Logger logger{std::cout};
 
     try
