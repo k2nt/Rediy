@@ -292,6 +292,7 @@ void TcpServer::handleClient(const Fd::UniqueFd& clientSocket)
 
         constexpr std::string_view response = "+PONG\r\n";
         const std::size_t bytesSent = this->replyClient(clientSocket, response);
+        
         m_logger.LogDebug(
             std::format(
                 "[TcpServer::handleClient] Sent {} bytes to client [fd={}]", 
