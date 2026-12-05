@@ -10,6 +10,7 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 
+#include "socket_error.h"
 #include "tcp_server.h"
 
 namespace Net
@@ -25,6 +26,8 @@ TcpServer::TcpServer(Logging::Logger& logger, TcpServerConfig config)
 
 void TcpServer::Run()
 {
+    ValidateTcpServerConfig(m_config);
+
     this->bindSocketToAddress();
 
     this->listenOnSocket();
@@ -98,21 +101,6 @@ void TcpServer::configureAddressReuse()
 
 void TcpServer::bindSocketToAddress()
 {
-    if (m_config.address.empty())
-    {
-        throw std::invalid_argument("Address cannot be empty");
-    }
-
-    if (m_config.address.size() >= INET_ADDRSTRLEN)
-    {
-        throw std::invalid_argument("Address is too long");
-    }
-
-    if (m_config.address.find('\0') != std::string::npos)
-    {
-        throw std::invalid_argument("Address contains a null byte");
-    }
-
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_port = htons(m_config.port);
@@ -124,9 +112,10 @@ void TcpServer::bindSocketToAddress()
 
     if (addrParsed == 0)
     {
-        throw std::invalid_argument(std::format("Invalid IPv4 address: {}", m_config.address));
+        throw std::invalid_argument(
+            std::format("Invalid IPv4 address: {}", m_config.address));
     }
-    
+
     if (addrParsed == -1)
     {
         throw std::system_error(errno, std::generic_category(), "inet_pton");
@@ -140,23 +129,24 @@ void TcpServer::bindSocketToAddress()
     // Throw on all error signals
     if (bindResult == -1)
     {
-        throw std::system_error(errno, std::generic_category(), "Failed to bind socket");
+        throw std::system_error(
+            errno,
+            std::generic_category(),
+            "Failed to bind socket");
     }
 }
 
 void TcpServer::listenOnSocket()
 {
-    if (m_config.maxConnections <= 0)
-    {
-        throw std::invalid_argument("Max connections must be positive");
-    }
-
     const int listenResult = ::listen(m_socket.Get(), m_config.maxConnections);
 
     // Throw on all error signals
     if (listenResult == -1)
     {
-        throw std::system_error(errno, std::generic_category(), "Failed to listen on socket");
+        throw std::system_error(
+            errno,
+            std::generic_category(),
+            "Failed to listen on socket");
     }
 }
 
@@ -171,26 +161,23 @@ Fd::UniqueFd TcpServer::acceptConnection()
         {
             const int err = errno;
 
-            switch (err)
+            switch (ClassifyAcceptError(err))
             {
-                case EINTR:
-                    m_logger.LogDebug("Accept interrupted by signal; Retrying");
+                case AcceptErrorAction::Retry:
+                    m_logger.LogDebug(std::format(
+                        "Transient accept error ({}); Retrying",
+                        std::generic_category().message(err)));
                     continue;
 
-                case ECONNABORTED:
-                    m_logger.LogDebug("Client aborted before accept; Retrying");
-                    continue;
-
-                case EMFILE:
-                case ENFILE:
-                case ENOBUFS:
-                case ENOMEM:
-                    m_logger.LogWarning("Accept resource limit reached; Backing off");
+                case AcceptErrorAction::Backoff:
+                    m_logger.LogWarning(std::format(
+                        "Accept resource limit reached ({}); Backing off",
+                        std::generic_category().message(err)));
                     std::this_thread::sleep_for(std::chrono::milliseconds{100});
                     continue;
 
                 // EBADF, EFAULT, EINVAL, ENOTSOCK, EOPNOTSUPP, EWOULDBLOCK
-                default:
+                case AcceptErrorAction::Fatal:
                     throw std::system_error(
                         err,
                         std::generic_category(),
@@ -204,18 +191,10 @@ Fd::UniqueFd TcpServer::acceptConnection()
     return Fd::UniqueFd(clientFd);
 }
 
-std::vector<char> TcpServer::readFromSocket(const Fd::UniqueFd& clientSocket, std::size_t maxBytes)
+std::vector<char> TcpServer::readFromSocket(
+    const Fd::UniqueFd& clientSocket,
+    std::size_t maxBytes)
 {
-    if (maxBytes == 0)
-    {
-        throw std::invalid_argument("Buffer size must be greater than zero");
-    }
-
-    if (maxBytes > Net::Default::MAX_BUFFER_SIZE_BYTES)
-    {
-        throw std::invalid_argument("Buffer size exceeds the maximum buffer size");
-    }
-
     std::vector<char> buffer(maxBytes);
 
     while (true)

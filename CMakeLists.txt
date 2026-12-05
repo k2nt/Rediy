@@ -15,7 +15,9 @@ add_executable(Rediy
     src/net/fd/unique_fd.cpp
     src/net/default/default.h
     src/net/net.h
+    src/net/socket_error.h
     src/net/tcp_server_config.h
+    src/net/tcp_server_config.cpp
     src/net/tcp_server.h
     src/net/tcp_server.cpp
 )
@@ -49,7 +51,12 @@ if(BUILD_TESTING)
     add_executable(Rediy_tests
         tests/smoke_test.cpp
         tests/logging_test.cpp
+        tests/unique_fd_test.cpp
+        tests/tcp_server_test.cpp
         src/logging/logger.cpp
+        src/net/fd/unique_fd.cpp
+        src/net/tcp_server_config.cpp
+        src/net/tcp_server.cpp
     )
 
     target_include_directories(Rediy_tests PRIVATE

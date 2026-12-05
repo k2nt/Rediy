@@ -18,4 +18,6 @@ struct TcpServerConfig
     bool reuseAddress = true;
 };
 
+void ValidateTcpServerConfig(const TcpServerConfig& config);
+
 }
