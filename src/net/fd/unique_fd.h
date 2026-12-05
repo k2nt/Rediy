@@ -8,7 +8,6 @@ namespace Net::Fd
 
 /**
  * Owns a POSIX file descriptor and closes it when the owner goes out of scope.
- * Copying is disabled so that ownership can be transferred only by moving.
  */
 class UniqueFd
 {
@@ -30,6 +29,7 @@ public:
      */
     ~UniqueFd();
 
+    // Does not support copy semantics
     UniqueFd(const UniqueFd&) = delete;
     UniqueFd& operator=(const UniqueFd&) = delete;
 
@@ -38,7 +38,7 @@ public:
      *
      * @param other The source owner. After the move, its Get() returns -1.
      */
-    UniqueFd(UniqueFd&& other);
+    UniqueFd(UniqueFd&& other) noexcept;
 
     /**
      * Closes the currently owned descriptor, if any, before taking ownership
@@ -47,7 +47,7 @@ public:
      * @param other The source owner. It becomes empty unless it is this object.
      * @return A reference to this owner.
      */
-    UniqueFd& operator=(UniqueFd&& other);
+    UniqueFd& operator=(UniqueFd&& other) noexcept;
 
     /**
      * Borrows the descriptor for use with APIs that do not take ownership.

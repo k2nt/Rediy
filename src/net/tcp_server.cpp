@@ -1,17 +1,49 @@
+#include <cerrno>
 #include <format>
+#include <utility>
+#include <stdexcept>
+#include <string_view>
 #include <system_error>
-#include <unistd.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
 
-#include "tcp_socket.h"
-#include "fd/unique_fd.h"
+#include "tcp_server.h"
 
 namespace Net
 {
 
-[[nodiscard]] Fd::UniqueFd CreateTcpListenerSocket()
+TcpServer::TcpServer(Logging::Logger& logger, TcpServerConfig config)
+    : m_logger(logger), 
+      m_config(std::move(config)),
+      m_socket(TcpServer::createListenerSocket()) 
+{
+    this->configureAddressReuse();
+}
+
+void TcpServer::Run()
+{
+    this->bindSocketToAddress();
+
+    this->listenOnSocket();
+    m_logger.LogInfo(std::format(
+        "Server is listening on {}:{} [fd={}]",
+        this->m_config.address,
+        this->m_config.port,
+        m_socket.Get()));
+
+    Fd::UniqueFd clientSocket = this->acceptConnection();
+    m_logger.LogInfo(std::format("Client connected [fd={}]", clientSocket.Get()));
+
+    std::vector<char> clientData = this->readFromSocket(clientSocket, m_config.readBufferSizeBytes);
+    m_logger.LogInfo(std::format("Read {} bytes from client", clientData.size()));
+
+    constexpr std::string_view response = "Hello, client!\r\n";
+    const std::size_t bytesSent = this->replyClient(clientSocket, response);
+    m_logger.LogInfo(std::format("Sent {} bytes to client", bytesSent));
+}
+
+Fd::UniqueFd TcpServer::createListenerSocket()
 {
     int fd = ::socket(AF_INET, SOCK_STREAM, 0);
     if (fd == -1)
@@ -25,12 +57,12 @@ namespace Net
     return Fd::UniqueFd(fd);
 }
 
-void EnableAddressReuse(Fd::UniqueFd& socket)
+void TcpServer::configureAddressReuse()
 {
-    const int enabled = 1;
+    const int enabled = this->m_config.reuseAddress;
 
     int optResult = ::setsockopt(
-        socket.Get(), 
+        m_socket.Get(), 
         SOL_SOCKET, 
         SO_REUSEADDR, 
         &enabled, 
@@ -45,38 +77,35 @@ void EnableAddressReuse(Fd::UniqueFd& socket)
     }
 }
 
-void BindAddressToSocket(
-    Fd::UniqueFd& socket,
-    const std::string& address,
-    const std::uint16_t port)
+void TcpServer::bindSocketToAddress()
 {
-    if (address.empty())
+    if (m_config.address.empty())
     {
         throw std::invalid_argument("Address cannot be empty");
     }
 
-    if (address.size() >= INET_ADDRSTRLEN)
+    if (m_config.address.size() >= INET_ADDRSTRLEN)
     {
         throw std::invalid_argument("Address is too long");
     }
 
-    if (address.find('\0') != std::string::npos)
+    if (m_config.address.find('\0') != std::string::npos)
     {
         throw std::invalid_argument("Address contains a null byte");
     }
 
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
-    addr.sin_port = htons(port);
+    addr.sin_port = htons(m_config.port);
 
     const int addrParsed = ::inet_pton(
         AF_INET,
-        address.c_str(),
+        m_config.address.c_str(),
         &addr.sin_addr);
 
     if (addrParsed == 0)
     {
-        throw std::invalid_argument(std::format("Invalid IPv4 address: {}", address));
+        throw std::invalid_argument(std::format("Invalid IPv4 address: {}", m_config.address));
     }
     
     if (addrParsed == -1)
@@ -85,7 +114,7 @@ void BindAddressToSocket(
     }
 
     const int bindResult = ::bind(
-        socket.Get(),
+        m_socket.Get(),
         reinterpret_cast<const sockaddr*>(&addr),
         sizeof(addr));
 
@@ -95,25 +124,23 @@ void BindAddressToSocket(
     }
 }
 
-void ListenOnSocket(
-    Fd::UniqueFd& socket,
-    const int backlog)
+void TcpServer::listenOnSocket()
 {
-    if (backlog <= 0)
+    if (m_config.maxConnections <= 0)
     {
-        throw std::invalid_argument("Backlog must be positive");
+        throw std::invalid_argument("Max connections must be positive");
     }
 
-    const int listenResult = ::listen(socket.Get(), backlog);
+    const int listenResult = ::listen(m_socket.Get(), m_config.maxConnections);
     if (listenResult == -1)
     {
         throw std::system_error(errno, std::generic_category(), "Failed to listen on socket");
     }
 }
 
-[[nodiscard]] Fd::UniqueFd AcceptConnection(Fd::UniqueFd& socket)
+Fd::UniqueFd TcpServer::acceptConnection()
 {
-    const int clientFd = ::accept(socket.Get(), nullptr, nullptr);
+    const int clientFd = ::accept(m_socket.Get(), nullptr, nullptr);
     if (clientFd == -1)
     {
         throw std::system_error(
@@ -125,17 +152,22 @@ void ListenOnSocket(
     return Fd::UniqueFd(clientFd);
 }
 
-[[nodiscard]] std::vector<char> ReadFromSocket(Fd::UniqueFd& socket, std::size_t maxBytes)
+std::vector<char> TcpServer::readFromSocket(const Fd::UniqueFd& clientSocket, std::size_t maxBytes)
 {
+    if (maxBytes == 0)
+    {
+        throw std::invalid_argument("Buffer size must be greater than zero");
+    }
+
     if (maxBytes > Net::Default::MAX_BUFFER_SIZE_BYTES)
     {
-        throw std::invalid_argument("maxBytes exceeds the maximum buffer size");
+        throw std::invalid_argument("Buffer size exceeds the maximum buffer size");
     }
 
     std::vector<char> buffer(maxBytes);
 
     const ssize_t bytesRead = ::recv(
-        socket.Get(), 
+        clientSocket.Get(), 
         buffer.data(), 
         buffer.size(), 
         0);
@@ -148,14 +180,14 @@ void ListenOnSocket(
             "Failed to read from socket");
     }
 
-    buffer.resize(bytesRead);
+    buffer.resize(static_cast<std::size_t>(bytesRead));
     return buffer;
 }
 
-std::size_t ReplyClient(Fd::UniqueFd& socket, std::span<const char> reply)
+std::size_t TcpServer::replyClient(const Fd::UniqueFd& clientSocket, std::span<const char> reply)
 {
     const ssize_t bytesSent = ::send(
-        socket.Get(),
+        clientSocket.Get(),
         reply.data(),
         reply.size(),
         0);

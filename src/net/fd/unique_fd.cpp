@@ -1,6 +1,3 @@
-#include <stdexcept>
-#include <unistd.h>
-
 #include "unique_fd.h"
 
 namespace Net::Fd
@@ -14,19 +11,15 @@ UniqueFd::~UniqueFd()
     this->closeSocket();
 }
 
-UniqueFd::UniqueFd(UniqueFd&& other)
-{
-    this->m_fd = other.m_fd;
-    other.m_fd = -1;
-}
+UniqueFd::UniqueFd(UniqueFd&& other) noexcept
+    : m_fd(std::exchange(other.m_fd, -1)) {}
 
-UniqueFd& UniqueFd::operator=(UniqueFd&& other)
+UniqueFd& UniqueFd::operator=(UniqueFd&& other) noexcept
 {
     if (this != &other)
     {
         this->closeSocket();
-        this->m_fd = other.m_fd;
-        other.m_fd = -1;
+        this->m_fd = std::exchange(other.m_fd, -1);
     }
 
     return *this;

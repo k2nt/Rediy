@@ -13,11 +13,11 @@ add_executable(Rediy
     src/logging/log_level.h
     src/net/fd/unique_fd.h
     src/net/fd/unique_fd.cpp
-    src/net/tcp_socket.h
-    src/net/tcp_socket.cpp
     src/net/default/default.h
     src/net/net.h
-    src/net/tcp_config.h
+    src/net/tcp_server_config.h
+    src/net/tcp_server.h
+    src/net/tcp_server.cpp
 )
 
 target_include_directories(Rediy PRIVATE
