@@ -1,5 +1,7 @@
 #include <cerrno>
+#include <chrono>
 #include <format>
+#include <thread>
 #include <utility>
 #include <stdexcept>
 #include <string_view>
@@ -60,6 +62,8 @@ void TcpServer::Run()
 Fd::UniqueFd TcpServer::createListenerSocket()
 {
     int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+
+    // Throw on all error signals
     if (fd == -1)
     {
         throw std::system_error(
@@ -82,6 +86,7 @@ void TcpServer::configureAddressReuse()
         &enabled, 
         sizeof(enabled));
 
+    // Throw on all error signals
     if (optResult == -1)
     {
         throw std::system_error(
@@ -132,6 +137,7 @@ void TcpServer::bindSocketToAddress()
         reinterpret_cast<const sockaddr*>(&addr),
         sizeof(addr));
 
+    // Throw on all error signals
     if (bindResult == -1)
     {
         throw std::system_error(errno, std::generic_category(), "Failed to bind socket");
@@ -146,6 +152,8 @@ void TcpServer::listenOnSocket()
     }
 
     const int listenResult = ::listen(m_socket.Get(), m_config.maxConnections);
+
+    // Throw on all error signals
     if (listenResult == -1)
     {
         throw std::system_error(errno, std::generic_category(), "Failed to listen on socket");
@@ -161,16 +169,33 @@ Fd::UniqueFd TcpServer::acceptConnection()
         clientFd = ::accept(m_socket.Get(), nullptr, nullptr);
         if (clientFd == -1)
         {
-            if (errno == EINTR)
-            {
-                m_logger.LogDebug("Accept interrupted by signal; Retrying");
-                continue;
-            }
+            const int err = errno;
 
-            throw std::system_error(
-                errno, 
-                std::generic_category(), 
-                "Failed to accept connection");
+            switch (err)
+            {
+                case EINTR:
+                    m_logger.LogDebug("Accept interrupted by signal; Retrying");
+                    continue;
+
+                case ECONNABORTED:
+                    m_logger.LogDebug("Client aborted before accept; Retrying");
+                    continue;
+
+                case EMFILE:
+                case ENFILE:
+                case ENOBUFS:
+                case ENOMEM:
+                    m_logger.LogWarning("Accept resource limit reached; Backing off");
+                    std::this_thread::sleep_for(std::chrono::milliseconds{100});
+                    continue;
+
+                // EBADF, EFAULT, EINVAL, ENOTSOCK, EOPNOTSUPP, EWOULDBLOCK
+                default:
+                    throw std::system_error(
+                        err,
+                        std::generic_category(),
+                        "Failed to accept connection");
+            }
         }
 
         break;
@@ -238,14 +263,16 @@ std::size_t TcpServer::replyClient(
 
         if (bytesSent == -1)
         {
-            if (errno == EINTR)
+            const int err = errno;
+
+            if (err == EINTR)
             {
                 m_logger.LogDebug("Send interrupted by signal; Retrying");
                 continue;
             }
 
             throw std::system_error(
-                errno,
+                err,
                 std::generic_category(),
                 "Failed to send reply to client");
         }
