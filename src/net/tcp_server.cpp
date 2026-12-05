@@ -26,10 +26,11 @@ void TcpServer::Run()
     this->bindSocketToAddress();
 
     this->listenOnSocket();
+    
     m_logger.LogInfo(std::format(
-        "Server is listening on {}:{} [fd={}]",
-        this->m_config.address,
-        this->m_config.port,
+        "Server is live on {}:{} [fd={}]",
+        m_config.address,
+        m_config.port,
         m_socket.Get()));
 
     for (;;)
@@ -38,10 +39,21 @@ void TcpServer::Run()
 
         m_logger.LogDebug(
             std::format(
-                "Client connected [fd={}]", 
+                "[TcpServer::Run] Client connected [fd={}]", 
                 clientSocket.Get()));
-                
-        this->handleClient(clientSocket);
+
+        try
+        {
+            this->handleClient(clientSocket);
+        }
+        catch (const std::system_error& ex)
+        {
+            m_logger.LogWarning(
+                std::format(
+                    "Client error: {} [fd={}]", 
+                    ex.what(), 
+                    clientSocket.Get()));
+        }
     }
 }
 
@@ -61,7 +73,7 @@ Fd::UniqueFd TcpServer::createListenerSocket()
 
 void TcpServer::configureAddressReuse()
 {
-    const int enabled = this->m_config.reuseAddress;
+    const int enabled = m_config.reuseAddress;
 
     int optResult = ::setsockopt(
         m_socket.Get(), 
@@ -151,7 +163,7 @@ Fd::UniqueFd TcpServer::acceptConnection()
         {
             if (errno == EINTR)
             {
-                // Interrupted by signal before accepting; safe to retry
+                m_logger.LogDebug("Accept interrupted by signal; Retrying");
                 continue;
             }
 
@@ -193,7 +205,7 @@ std::vector<char> TcpServer::readFromSocket(const Fd::UniqueFd& clientSocket, st
         {
             if (errno == EINTR)
             {
-                // Interrupted by signal before reading; safe to retry
+                m_logger.LogDebug("Buffer read interrupted by signal; Retrying");
                 continue;
             }
 
@@ -228,7 +240,7 @@ std::size_t TcpServer::replyClient(
         {
             if (errno == EINTR)
             {
-                // Interrupted by signal before sending; safe to retry
+                m_logger.LogDebug("Send interrupted by signal; Retrying");
                 continue;
             }
 
@@ -243,7 +255,7 @@ std::size_t TcpServer::replyClient(
             throw std::system_error(
                 EPIPE,
                 std::generic_category(),
-                "Connection closed while sending reply: Broken pipe");
+                "Failed to send reply to client");
         }
 
         const auto sent = static_cast<std::size_t>(bytesSent);
@@ -264,14 +276,15 @@ void TcpServer::handleClient(const Fd::UniqueFd& clientSocket)
 
         m_logger.LogDebug(
             std::format(
-                "[TcpServer::handleClient] Read {} bytes from client", 
-                clientData.size()));
+                "[TcpServer::handleClient] Read {} bytes from client [fd={}]", 
+                clientData.size(),
+                clientSocket.Get()));
 
         if (clientData.empty())
         {
             m_logger.LogDebug(
                 std::format(
-                    "[TcpServer::handleClient] Client socket disconnected [fd={}]", 
+                    "[TcpServer::handleClient] Client disconnected [fd={}]", 
                     clientSocket.Get()));
 
             break;
@@ -281,8 +294,9 @@ void TcpServer::handleClient(const Fd::UniqueFd& clientSocket)
         const std::size_t bytesSent = this->replyClient(clientSocket, response);
         m_logger.LogDebug(
             std::format(
-                "[TcpServer::handleClient] Sent {} bytes to client", 
-                bytesSent));
+                "[TcpServer::handleClient] Sent {} bytes to client [fd={}]", 
+                bytesSent,
+                clientSocket.Get()));
     }
 }
 
