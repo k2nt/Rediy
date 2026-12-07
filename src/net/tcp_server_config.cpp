@@ -1,0 +1,68 @@
+#include <arpa/inet.h>
+#include <cerrno>
+#include <format>
+#include <netinet/in.h>
+#include <stdexcept>
+#include <string>
+#include <system_error>
+
+#include "tcp_server_config.h"
+
+namespace Net
+{
+
+void ValidateTcpServerConfig(const TcpServerConfig& config)
+{
+    if (config.address.empty())
+    {
+        throw std::invalid_argument("Address cannot be empty");
+    }
+
+    if (config.address.size() >= INET_ADDRSTRLEN)
+    {
+        throw std::invalid_argument("Address is too long");
+    }
+
+    if (config.address.find('\0') != std::string::npos)
+    {
+        throw std::invalid_argument("Address contains a null byte");
+    }
+
+    in_addr parsedAddr{};
+    const int addrParsed = ::inet_pton(
+        AF_INET,
+        config.address.c_str(),
+        &parsedAddr);
+
+    if (addrParsed == 0)
+    {
+        throw std::invalid_argument(
+            std::format("Invalid IPv4 address: {}", config.address));
+    }
+
+    if (addrParsed == -1)
+    {
+        throw std::system_error(
+            errno,
+            std::generic_category(),
+            "inet_pton");
+    }
+
+    if (config.maxConnections <= 0)
+    {
+        throw std::invalid_argument("Max connections must be positive");
+    }
+
+    if (config.readBufferSizeBytes == 0)
+    {
+        throw std::invalid_argument("Buffer size must be greater than zero");
+    }
+
+    if (config.readBufferSizeBytes > Net::Default::MAX_BUFFER_SIZE_BYTES)
+    {
+        throw std::invalid_argument(
+            "Buffer size exceeds the maximum buffer size");
+    }
+}
+
+}

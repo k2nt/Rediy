@@ -14,14 +14,8 @@ namespace Logging
 class Logger
 {
 public:
-    /// Set isTerminalColor to false for plain output, such as files or pipes.
     explicit Logger(std::ostream& output, bool isTerminalColor = true);
 
-private:
-    std::ostream& m_output;
-    bool m_isTerminalColor;
-
-public:
     void LogDebug(std::string_view message);
 
     void LogInfo(std::string_view message);
@@ -31,7 +25,11 @@ public:
     void LogError(std::string_view message);
 
 private:
-    void Log(LogLevel level, std::string_view message);
+    void log(LogLevel level, std::string_view message);
+
+private:
+    std::ostream& m_output;
+    bool m_isTerminalColor;
 };
 
 };

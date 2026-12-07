@@ -1,25 +1,28 @@
+#include <csignal>
 #include <cstdlib>
 #include <exception>
-#include <format>
 #include <iostream>
 
+#include "net/net.h"
 #include "logging/logging.h"
-#include "net/tcp_server.h"
 
 int main()
 {
+    // Ignore SIGPIPE signals to prevent the program from terminating when writing to a closed socket
+    // Without this, writing to a closed client socket would generate a SIGPIPE signal and terminate the program
+    std::signal(SIGPIPE, SIG_IGN);
+
+    Logging::Logger logger{std::cout};
+
     try
     {
-        Net::TcpServer server{};
-        Logging::Logger logger{std::cerr};
-
-        logger.LogInfo(std::format("Listening on 127.0.0.1:{}", server.GetPort()));
-
+        Net::TcpServerConfig config{};
+        Net::TcpServer server{logger, config};
         server.Run();
     }
-    catch (const std::exception& error)
+    catch (const std::exception& ex)
     {
-        std::cerr << "Fatal error: " << error.what() << '\n';
+        logger.LogError(ex.what());
         return EXIT_FAILURE;
     }
 

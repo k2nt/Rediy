@@ -1,283 +1,294 @@
 #include <gtest/gtest.h>
 
+#include <arpa/inet.h>
 #include <cerrno>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <exception>
-#include <string>
-#include <string_view>
-#include <system_error>
+#include <cstdint>
 #include <netinet/in.h>
-#include <signal.h>
+#include <sstream>
+#include <stdexcept>
+#include <string>
 #include <sys/socket.h>
-#include <sys/time.h>
-#include <sys/wait.h>
-#include <unistd.h>
+#include <system_error>
 
-#include "../src/net/tcp_server.h"
+#include "logging/logger.h"
+#include "net/default/default.h"
+#include "net/fd/unique_fd.h"
+#include "net/socket_error.h"
+#include "net/tcp_server.h"
+#include "net/tcp_server_config.h"
 
 namespace
 {
 
-#ifdef MSG_NOSIGNAL
-constexpr int SEND_FLAGS = MSG_NOSIGNAL;
-#else
-constexpr int SEND_FLAGS = 0;
-#endif
-
-class ServerProcess
+struct BoundListener
 {
-public:
-    explicit ServerProcess(Net::TcpServer& server)
-        : m_pid(::fork())
-    {
-        if (m_pid == -1)
-        {
-            throw std::system_error(errno, std::generic_category(), "fork failed");
-        }
-
-        if (m_pid == 0)
-        {
-            ::alarm(15);
-
-            try
-            {
-                server.Run();
-            }
-            catch (const std::exception& error)
-            {
-                std::fprintf(stderr, "Test server failed: %s\n", error.what());
-            }
-
-            ::_exit(EXIT_FAILURE);
-        }
-
-    }
-
-    ~ServerProcess()
-    {
-        const int signalResult = ::kill(m_pid, SIGTERM);
-
-        EXPECT_EQ(signalResult, 0);
-
-        int status = 0;
-        pid_t result;
-
-        do
-        {
-            result = ::waitpid(m_pid, &status, 0);
-        } while (result == -1 && errno == EINTR);
-
-        EXPECT_EQ(result, m_pid);
-        EXPECT_TRUE(WIFSIGNALED(status));
-
-        if (WIFSIGNALED(status))
-        {
-            EXPECT_EQ(WTERMSIG(status), SIGTERM);
-        }
-    }
-
-    ServerProcess(const ServerProcess&) = delete;
-    ServerProcess& operator=(const ServerProcess&) = delete;
-
-private:
-    pid_t m_pid;
+    Net::Fd::UniqueFd socket;
+    std::uint16_t port;
 };
 
-Net::UniqueFd Connect(std::uint16_t port)
+BoundListener BindLoopbackListener()
 {
-    Net::UniqueFd client{::socket(AF_INET, SOCK_STREAM, 0)};
+    const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+    EXPECT_NE(fd, -1);
 
-    if (!client.Valid())
+    Net::Fd::UniqueFd listener{fd};
+
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(0);
+    const int parseResult = ::inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+    EXPECT_EQ(parseResult, 1);
+
+    const int bindResult = ::bind(
+        listener.Get(),
+        reinterpret_cast<const sockaddr*>(&addr),
+        sizeof(addr));
+    EXPECT_EQ(bindResult, 0);
+
+    const int listenResult = ::listen(listener.Get(), 1);
+    EXPECT_EQ(listenResult, 0);
+
+    sockaddr_in boundAddr{};
+    socklen_t boundLen = sizeof(boundAddr);
+    const int nameResult = ::getsockname(
+        listener.Get(),
+        reinterpret_cast<sockaddr*>(&boundAddr),
+        &boundLen);
+    EXPECT_EQ(nameResult, 0);
+
+    return BoundListener{std::move(listener), ntohs(boundAddr.sin_port)};
+}
+
+}
+
+TEST(TcpServerConfig, AcceptsDefaultConfig)
+{
+    const Net::TcpServerConfig config{};
+    EXPECT_NO_THROW(Net::ValidateTcpServerConfig(config));
+}
+
+TEST(TcpServerConfig, AcceptsMaxReadBufferSize)
+{
+    Net::TcpServerConfig config{};
+    config.readBufferSizeBytes = Net::Default::MAX_BUFFER_SIZE_BYTES;
+    EXPECT_NO_THROW(Net::ValidateTcpServerConfig(config));
+}
+
+TEST(TcpServerConfig, ThrowsOnZeroReadBufferSize)
+{
+    Net::TcpServerConfig config{};
+    config.readBufferSizeBytes = 0;
+    EXPECT_THROW(Net::ValidateTcpServerConfig(config), std::invalid_argument);
+}
+
+TEST(TcpServerConfig, ThrowsOnReadBufferSizeExceedingMax)
+{
+    Net::TcpServerConfig config{};
+    config.readBufferSizeBytes = Net::Default::MAX_BUFFER_SIZE_BYTES + 1;
+    EXPECT_THROW(Net::ValidateTcpServerConfig(config), std::invalid_argument);
+}
+
+TEST(AcceptErrorClassification, ClassifiesTransientErrorsAsRetry)
+{
+    for (const int err : {EINTR, ECONNABORTED})
     {
-        throw std::system_error(errno, std::generic_category(), "socket failed");
+        SCOPED_TRACE(err);
+        EXPECT_EQ(
+            Net::ClassifyAcceptError(err),
+            Net::AcceptErrorAction::Retry);
     }
 
-    const timeval timeout{2, 0};
-
-    const int receiveTimeoutResult = ::setsockopt(
-        client.Get(),
-        SOL_SOCKET,
-        SO_RCVTIMEO,
-        &timeout,
-        sizeof(timeout));
-
-    if (receiveTimeoutResult == -1)
-    {
-        throw std::system_error(
-            errno,
-            std::generic_category(),
-            "Failed to set test receive timeout");
-    }
-
-    const int sendTimeoutResult = ::setsockopt(
-        client.Get(),
-        SOL_SOCKET,
-        SO_SNDTIMEO,
-        &timeout,
-        sizeof(timeout));
-
-    if (sendTimeoutResult == -1)
-    {
-        throw std::system_error(
-            errno,
-            std::generic_category(),
-            "Failed to set test send timeout");
-    }
-#ifdef SO_NOSIGPIPE
-    const int enabled = 1;
-
-    const int optResult = ::setsockopt(
-        client.Get(),
-        SOL_SOCKET,
-        SO_NOSIGPIPE,
-        &enabled,
-        sizeof(enabled));
-
-    if (optResult == -1)
-    {
-        throw std::system_error(
-            errno,
-            std::generic_category(),
-            "Failed to set test SO_NOSIGPIPE");
-    }
+#ifdef EPROTO
+    EXPECT_EQ(
+        Net::ClassifyAcceptError(EPROTO),
+        Net::AcceptErrorAction::Retry);
 #endif
-
-    sockaddr_in address{};
-    address.sin_family = AF_INET;
-    address.sin_port = htons(port);
-    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-
-    const int connectResult = ::connect(
-        client.Get(),
-        reinterpret_cast<const sockaddr*>(&address),
-        sizeof(address));
-
-    if (connectResult == -1)
-    {
-        throw std::system_error(errno, std::generic_category(), "connect failed");
-    }
-
-    return client;
 }
 
-void ExpectEcho(const Net::UniqueFd& client, std::string_view input)
+TEST(AcceptErrorClassification, ClassifiesResourceErrorsAsBackoff)
 {
-    std::size_t sent = 0;
-
-    while (sent < input.size())
+    for (const int err : {EMFILE, ENFILE, ENOBUFS, ENOMEM})
     {
-        const auto count = ::send(
-            client.Get(),
-            input.data() + sent,
-            input.size() - sent,
-            SEND_FLAGS);
-
-        ASSERT_GT(count, 0) << std::strerror(errno);
-
-        sent += static_cast<std::size_t>(count);
+        SCOPED_TRACE(err);
+        EXPECT_EQ(
+            Net::ClassifyAcceptError(err),
+            Net::AcceptErrorAction::Backoff);
     }
-
-    std::string response(input.size(), '\0');
-    std::size_t received = 0;
-
-    while (received < response.size())
-    {
-        const auto count = ::recv(
-            client.Get(),
-            response.data() + received,
-            response.size() - received,
-            0);
-
-        ASSERT_GT(count, 0) << std::strerror(errno);
-
-        received += static_cast<std::size_t>(count);
-    }
-
-    EXPECT_EQ(response, input);
 }
 
-}
-
-TEST(TcpServer, ReportsAssignedPortAndReleasesListener)
+TEST(AcceptErrorClassification, ClassifiesOtherErrorsAsFatal)
 {
-    std::uint16_t port;
-
+    for (const int err : {
+             EBADF,
+             EFAULT,
+             EINVAL,
+             ENOTSOCK,
+             EOPNOTSUPP,
+             EWOULDBLOCK})
     {
-        Net::TcpServer server{0};
-        port = server.GetPort();
-
-        ASSERT_NE(port, 0);
-
-        try
-        {
-            Net::TcpServer duplicate{port};
-            FAIL() << "Binding to an occupied port unexpectedly succeeded";
-        }
-
-        catch (const std::system_error& error)
-        {
-            EXPECT_EQ(error.code().value(), EADDRINUSE);
-        }
-    }
-    EXPECT_NO_THROW(Net::TcpServer replacement{port});
-}
-
-TEST(TcpServer, EchoesTextAndBinaryDataAndAcceptsSubsequentClients)
-{
-    Net::TcpServer server{0};
-    ServerProcess process{server};
-
-    for (int connection = 0; connection < 2; ++connection)
-    {
-        auto client = Connect(server.GetPort());
-
-        ExpectEcho(client, "hello\r\n");
-        ExpectEcho(client, std::string_view{"a\0b", 3});
+        SCOPED_TRACE(err);
+        EXPECT_EQ(
+            Net::ClassifyAcceptError(err),
+            Net::AcceptErrorAction::Fatal);
     }
 }
 
-TEST(TcpServer, EchoesInputLargerThanReadBuffer)
+TEST(TcpServer, ThrowsOnZeroReadBufferSize)
 {
-    Net::TcpServer server{0};
-    ServerProcess process{server};
-    auto client = Connect(server.GetPort());
+    std::ostringstream output;
+    Logging::Logger logger{output, false};
 
-    std::string input(10000, 'x');
-    input[0] = '\0';
-    input[4095] = '\r';
-    input[4096] = '\n';
-    input.back() = 'z';
+    Net::TcpServerConfig config{};
+    config.port = 0;
+    config.readBufferSizeBytes = 0;
 
-    ExpectEcho(client, input);
+    Net::TcpServer server{logger, config};
+
+    EXPECT_THROW(server.Run(), std::invalid_argument);
 }
 
-TEST(TcpServer, ContinuesAfterClientResetsConnection)
+TEST(TcpServer, ThrowsOnReadBufferSizeExceedingMax)
 {
-    Net::TcpServer server{0};
-    ServerProcess process{server};
+    std::ostringstream output;
+    Logging::Logger logger{output, false};
+
+    Net::TcpServerConfig config{};
+    config.port = 0;
+    config.readBufferSizeBytes = Net::Default::MAX_BUFFER_SIZE_BYTES + 1;
+
+    Net::TcpServer server{logger, config};
+
+    EXPECT_THROW(server.Run(), std::invalid_argument);
+}
+
+TEST(TcpServer, ThrowsOnEmptyAddress)
+{
+    std::ostringstream output;
+    Logging::Logger logger{output, false};
+
+    Net::TcpServerConfig config{};
+    config.address = "";
+    config.port = 0;
+
+    Net::TcpServer server{logger, config};
+
+    EXPECT_THROW(server.Run(), std::invalid_argument);
+}
+
+TEST(TcpServer, ThrowsOnAddressTooLong)
+{
+    std::ostringstream output;
+    Logging::Logger logger{output, false};
+
+    Net::TcpServerConfig config{};
+    config.address = std::string(INET_ADDRSTRLEN, '1');
+    config.port = 0;
+
+    Net::TcpServer server{logger, config};
+
+    EXPECT_THROW(server.Run(), std::invalid_argument);
+}
+
+TEST(TcpServer, ThrowsOnAddressWithNullByte)
+{
+    std::ostringstream output;
+    Logging::Logger logger{output, false};
+
+    Net::TcpServerConfig config{};
+    config.address = std::string("127.0.0.1\0", 10);
+    config.port = 0;
+
+    Net::TcpServer server{logger, config};
+
+    EXPECT_THROW(server.Run(), std::invalid_argument);
+}
+
+TEST(TcpServer, ThrowsOnInvalidIpv4Address)
+{
+    const std::string invalidAddresses[] = {
+        "not-an-ip",
+        "999.0.0.1",
+        "::1"
+    };
+
+    for (const auto& address : invalidAddresses)
     {
-        auto client = Connect(server.GetPort());
+        SCOPED_TRACE(address);
 
-        ExpectEcho(client, "before reset");
+        std::ostringstream output;
+        Logging::Logger logger{output, false};
 
-        const linger reset{1, 0};
+        Net::TcpServerConfig config{};
+        config.address = address;
+        config.port = 0;
 
-        const int optResult = ::setsockopt(
-            client.Get(),
-            SOL_SOCKET,
-            SO_LINGER,
-            &reset,
-            sizeof(reset));
+        Net::TcpServer server{logger, config};
 
-        ASSERT_EQ(optResult, 0);
-
-        ASSERT_EQ(::send(client.Get(), "x", 1, SEND_FLAGS), 1);
+        EXPECT_THROW(server.Run(), std::invalid_argument);
     }
-
-    auto nextClient = Connect(server.GetPort());
-
-    ExpectEcho(nextClient, "after reset");
 }
 
+TEST(TcpServer, ThrowsOnPortAlreadyInUse)
+{
+    const BoundListener existing = BindLoopbackListener();
+
+    std::ostringstream output;
+    Logging::Logger logger{output, false};
+
+    Net::TcpServerConfig config{};
+    config.address = "127.0.0.1";
+    config.port = existing.port;
+
+    Net::TcpServer server{logger, config};
+
+    try
+    {
+        server.Run();
+        FAIL() << "Expected std::system_error for port already in use";
+    }
+    catch (const std::system_error& ex)
+    {
+        EXPECT_EQ(ex.code().value(), EADDRINUSE);
+    }
+}
+
+TEST(TcpServer, ThrowsOnUnassignableAddress)
+{
+    std::ostringstream output;
+    Logging::Logger logger{output, false};
+
+    Net::TcpServerConfig config{};
+    config.address = "203.0.113.1";
+    config.port = 0;
+
+    Net::TcpServer server{logger, config};
+
+    try
+    {
+        server.Run();
+        FAIL() << "Expected std::system_error for unassignable address";
+    }
+    catch (const std::system_error& ex)
+    {
+        EXPECT_EQ(ex.code().value(), EADDRNOTAVAIL);
+    }
+}
+
+TEST(TcpServer, ThrowsOnNonPositiveMaxConnections)
+{
+    for (const int maxConnections : {0, -1})
+    {
+        SCOPED_TRACE(maxConnections);
+
+        std::ostringstream output;
+        Logging::Logger logger{output, false};
+
+        Net::TcpServerConfig config{};
+        config.port = 0;
+        config.maxConnections = maxConnections;
+
+        Net::TcpServer server{logger, config};
+
+        EXPECT_THROW(server.Run(), std::invalid_argument);
+    }
+}

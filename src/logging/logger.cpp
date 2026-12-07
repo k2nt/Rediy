@@ -13,25 +13,25 @@ Logger::Logger(std::ostream& output, bool isTerminalColor)
 
 void Logger::LogDebug(std::string_view message)
 {
-    this->Log(LogLevel::Debug, message);
+    this->log(LogLevel::Debug, message);
 }
 
 void Logger::LogInfo(std::string_view message)
 {
-    this->Log(LogLevel::Info, message);
+    this->log(LogLevel::Info, message);
 }
 
 void Logger::LogWarning(std::string_view message)
 {
-    this->Log(LogLevel::Warning, message);
+    this->log(LogLevel::Warning, message);
 }
 
 void Logger::LogError(std::string_view message)
 {
-    this->Log(LogLevel::Error, message);
+    this->log(LogLevel::Error, message);
 }
 
-void Logger::Log(LogLevel level, std::string_view message)
+void Logger::log(LogLevel level, std::string_view message)
 {
     const auto now = std::chrono::floor<std::chrono::seconds>(
         std::chrono::system_clock::now());
@@ -43,11 +43,7 @@ void Logger::Log(LogLevel level, std::string_view message)
 
     m_output << std::format(
         "{}{:%FT%TZ} [{}] {}{}\n",
-        color,
-        now,
-        levelName,
-        message,
-        reset);
+        color, now, levelName, message, reset);
 }
     
 }
