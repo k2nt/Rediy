@@ -1,38 +1,43 @@
 #pragma once
 
-#include <cstdint>
+#include <cstddef>
+#include <span>
+#include <vector>
 
-#include "unique_fd.h"
+#include "tcp_server_config.h"
+#include "net/fd/unique_fd.h"
+#include "logging/logging.h"
 
 namespace Net
 {
 
-constexpr std::uint16_t DEFAULT_PORT = 5123;
-constexpr std::uint16_t DEFAULT_BACKLOG = 16;
-
-/**
- * TCP server class that listens on a specified port and handles incoming connections.
- */
 class TcpServer
 {
-private:
-    UniqueFd m_listener;
-    std::uint16_t m_port;
-    std::uint16_t m_backlog;
-
 public:
-    explicit TcpServer(
-        std::uint16_t port = DEFAULT_PORT,
-        std::uint16_t backlog = DEFAULT_BACKLOG);
+    explicit TcpServer(Logging::Logger& logger, TcpServerConfig config = {});
+    ~TcpServer() = default;
 
-    [[nodiscard]] std::uint16_t GetPort() const noexcept;
+    TcpServer(const TcpServer&) = delete;
+    TcpServer& operator=(const TcpServer&) = delete;
+    TcpServer(TcpServer&&) = delete;
+    TcpServer& operator=(TcpServer&&) = delete;
 
-    // Blocks and serves one client at a time, echoing received bytes unchanged.
-    // RESP framing is not implemented at this milestone.
     void Run();
 
 private:
-    void HandleClient(const UniqueFd& client);
+    [[nodiscard]] static Fd::UniqueFd createListenerSocket();
+    void configureAddressReuse();
+    void bindSocketToAddress();
+    void listenOnSocket();
+    Fd::UniqueFd acceptConnection();
+    [[nodiscard]] std::vector<char> readFromSocket(const Fd::UniqueFd& clientSocket, std::size_t maxBytes);
+    std::size_t replyClient(const Fd::UniqueFd& clientSocket, std::span<const char> reply);
+    void handleClient(const Fd::UniqueFd& clientSocket);
+
+private:
+    Logging::Logger& m_logger;
+    TcpServerConfig m_config;
+    Fd::UniqueFd m_socket;
 };
 
 }
