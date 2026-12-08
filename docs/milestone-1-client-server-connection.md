@@ -9,6 +9,11 @@
 
 ## Checkpoint 1.1: RAII file descriptor (`UniqueFd`)
 
+**Why this checkpoint:** POSIX descriptors are integer handles with manual
+ownership; forgetting `close()` leaks resources, while closing twice can close
+an unrelated descriptor reused by the OS. `UniqueFd` makes scope determine
+ownership and move operations transfer ownership without duplicating it.
+
 **What to build:**
 1. Create `src/net/unique_fd.h` and `src/net/unique_fd.cpp`.
 2. Make `UniqueFd` move-only (delete copy constructor and copy assignment; implement `noexcept` move constructor and move assignment using `std::exchange(m_fd, -1)`).
@@ -23,6 +28,11 @@
 
 ## Checkpoint 1.2: Blocking TCP listener and `+PONG` echo loop
 
+**Why this checkpoint:** This is the smallest complete network slice: Listen,
+accept a peer, receive bytes, and write a response. It intentionally serves one
+client at a time so descriptor ownership and partial I/O can be understood
+before the event-loop state machine is introduced.
+
 **What to build:**
 1. Add `TcpServerConfig` (`address = "127.0.0.1"`, `port = 5123`, `maxConnections`, `readBufferSizeBytes`, `reuseAddress = true`) and constants in `src/net/constant/constant.h`.
 2. Build `TcpServer` (`src/net/tcp_server.h`, `src/net/tcp_server.cpp`):
@@ -34,6 +44,8 @@
 **Security & performance focus:**
 - Localhost-only default (`127.0.0.1`) since Rediy has no authentication.
 - Loop on `::send()` until the entire span is written; TCP writes can be partial.
+- A blocking server cannot serve another client while this client is idle, but
+  that limitation is temporary and is removed in Milestone 4.
 
 **Verify:**
 - [ ] Run `./build/debug/bin/Rediy` and execute `redis-cli -p 5123 PING` → returns `PONG`.
@@ -42,6 +54,12 @@
 ---
 
 ## Checkpoint 1.3: Signal handling, error classification, and unit tests
+
+**Why this checkpoint:** Syscalls fail for different reasons, and treating all
+errors alike is dangerous. Some errors are interruptions, some indicate a
+temporary resource shortage, and some mean the listener can no longer work.
+Classifying errors separately prevents busy loops and keeps one client's
+failure from terminating the whole server.
 
 **What to build:**
 1. Ignore `SIGPIPE` in `src/main.cpp` so writing to a closed peer returns `EPIPE` instead of terminating the process.

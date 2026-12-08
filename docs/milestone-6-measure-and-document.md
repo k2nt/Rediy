@@ -7,6 +7,11 @@
 
 ## Checkpoint 6.1: Release build and `redis-benchmark` measurements
 
+**Why this checkpoint:** Debug builds and isolated unit tests cannot establish
+real throughput or latency. Release measurements show how the complete system
+behaves, but only when workload, compiler, machine, pipelining, and logging
+conditions are recorded. Optimize only after evidence identifies a bottleneck.
+
 **What to build / run:**
 1. Build the `release` preset (`cmake --preset release && cmake --build --preset release`).
 2. Start `./build/release/bin/Rediy` (with debug logging disabled or minimal logging so stdout I/O doesn't dominate measurements).
@@ -24,6 +29,11 @@
 ---
 
 ## Checkpoint 6.2: Finalize `README.md` and document Redis deviations
+
+**Why this checkpoint:** A learning implementation is useful only if another
+person can reproduce its build, understand its guarantees, and distinguish it
+from Redis. Explicit deviations prevent temporary learning constraints from
+being mistaken for production compatibility or correctness.
 
 **What to update:**
 1. Update [README.md](../README.md) status from Milestone 0 scaffold to the completed MVP.

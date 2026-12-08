@@ -7,6 +7,12 @@
 
 ## Checkpoint 4.1: Non-blocking socket helper and platform header
 
+**Why this checkpoint:** `accept()`, `recv()`, and `send()` must no longer stop
+the single thread while an operation waits for the peer. They will instead
+return `EAGAIN`/`EWOULDBLOCK`, which means “retry after readiness is reported.”
+Platform differences are isolated in one helper layer rather than spread
+through server logic.
+
 **What to build:**
 1. Create a small platform/socket helper header (`src/net/platform.h` or similar) isolating macOS vs. Linux differences:
    - Setting `O_NONBLOCK` via `::fcntl(fd, F_GETFL)` / `F_SETFL`.
@@ -21,6 +27,11 @@
 ---
 
 ## Checkpoint 4.2: Per-client `Connection` state machine
+
+**Why this checkpoint:** Once I/O is non-blocking, one call may read or write
+only part of a protocol exchange. Each connection therefore needs persistent
+input/output state and a bounded amount of pending work. The buffers are part
+of the resource budget, not merely convenience storage.
 
 **What to build:**
 1. Create `src/net/connection.h` and `src/net/connection.cpp`.
@@ -44,6 +55,11 @@
 ---
 
 ## Checkpoint 4.3: Single-threaded `poll()` event loop
+
+**Why this checkpoint:** `poll()` multiplexes many descriptors without one
+thread per client. A single thread simplifies store synchronization and command
+execution, but the event loop must never perform an unbounded operation:
+One stalled client must not block every other client.
 
 **What to build:**
 1. Create `src/net/event_loop.h` and `src/net/event_loop.cpp` (replacing `TcpServer`'s blocking `for (;;)` loop).

@@ -7,6 +7,11 @@
 
 ## Checkpoint 5.1: Active random-sampling expiry sweep in `Store`
 
+**Why this checkpoint:** Lazy expiry keeps expired keys invisible only when
+accessed; unused expired values could otherwise occupy memory forever. A
+random-sampling active sweep reclaims them with bounded work, while the dense
+TTL-key index avoids scanning every store entry on each timer tick.
+
 **What to build:**
 1. Alongside the main hash map in `Store`, maintain a dense `std::vector<std::string>` of keys that currently have a TTL, and store each key's index in its map `Entry` (`std::optional<std::size_t> ttlIndex`).
 2. Keep insertions and removals `O(1)` using swap-with-last (updating the swapped element's `ttlIndex` in the map!).
@@ -28,6 +33,10 @@
 
 ## Checkpoint 5.2: Periodic sweep timer in `EventLoop`
 
+**Why this checkpoint:** The store can perform a bounded sweep, but something
+must invoke it even while no client is active. A deadline-based `poll()`
+timeout supplies timer-like behavior without a separate thread or a busy loop.
+
 **What to build:**
 1. Track `nextSweepTime = now + 100ms` in `EventLoop`.
 2. Compute `poll()`'s timeout dynamically as `max(0, nextSweepTime - now)` so idle servers wake up on schedule without busy-waiting.
@@ -39,6 +48,11 @@
 ---
 
 ## Checkpoint 5.3: Signal-safe graceful shutdown (`SIGINT`, `SIGTERM`)
+
+**Why this checkpoint:** A signal handler runs asynchronously and can interrupt
+almost any operation. Only a very small set of C and POSIX functions is safe
+inside one, so the handler records intent and wakes the normal event-loop
+thread to perform logging and cleanup.
 
 **What to build:**
 1. Create a non-blocking self-pipe (`::pipe()` + `O_NONBLOCK` on both ends) monitored in `EventLoop`'s `poll()` set.
@@ -53,6 +67,11 @@
 ---
 
 ## Checkpoint 5.4: Hostile-input audit and ASan/UBSan verification
+
+**Why this checkpoint:** Unit tests cover expected behavior; hostile tests
+challenge parser bounds, allocation behavior, and cleanup under invalid input.
+ASan and UBSan add runtime checks for memory and undefined-behavior bugs that
+ordinary test assertions may not observe.
 
 **What to build:**
 1. Add a `sanitizers` preset in `CMakePresets.json` enabling `-fsanitize=address,undefined -fno-omit-frame-pointer`.

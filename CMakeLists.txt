@@ -9,6 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(Rediy_core STATIC
     src/logging/logger.cpp
     src/resp2/encoder.cpp
+    src/resp2/parser.h
 )
 
 target_include_directories(Rediy_core PUBLIC

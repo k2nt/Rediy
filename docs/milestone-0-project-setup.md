@@ -7,6 +7,11 @@
 
 ## Checkpoint 0.1: CMake project and presets
 
+**Why this checkpoint:** CMake records how every target is configured so builds
+are repeatable instead of depending on manually typed compiler commands. C++23
+and GNU `g++` are fixed here, and strict warnings turn likely mistakes into
+visible feedback before networking or data-structure bugs obscure them.
+
 **What to build:**
 1. Create `CMakeLists.txt` requiring CMake 3.25+ and C++23 (`CMAKE_CXX_STANDARD 23`, `CMAKE_CXX_STANDARD_REQUIRED ON`, `CMAKE_CXX_EXTENSIONS OFF`).
 2. Add `CMakePresets.json` with `debug` and `release` presets using Ninja and GNU `gcc`/`g++`, exporting `compile_commands.json` for editor tooling.
@@ -23,6 +28,12 @@
 
 ## Checkpoint 0.2: GoogleTest integration and C++23 library check
 
+**Why this checkpoint:** Tests are cheapest while the project is still small.
+Adding CTest and GoogleTest now establishes one command for all future
+verification. The feature check also distinguishes C++ language mode from
+standard-library support: Selecting C++23 does not guarantee that the
+installed library implements `<expected>`, `<format>`, and `<span>`.
+
 **What to build:**
 1. Wire `CTest` and GoogleTest via `FetchContent` in `CMakeLists.txt` behind `BUILD_TESTING`.
 2. Add a `Rediy_tests` target with a `tests/smoke_test.cpp` using `gtest_discover_tests`.
@@ -37,6 +48,12 @@
 ---
 
 ## Checkpoint 0.3: Logging foundation
+
+**Why this checkpoint:** Networking failures are difficult to diagnose without
+timing and context, but global `std::cout` makes behavior hard to test. Injecting
+an output stream keeps logging useful in production and deterministic in unit
+tests. Colors are presentation only and can never become part of a test's
+semantic output.
 
 **What to build:**
 1. Add a small, testable `Logging::Logger` (`src/logging/`) that writes timestamped log lines to an injected `std::ostream&` (defaulting to `std::cout` in `main.cpp`, and `std::ostringstream` in tests).
