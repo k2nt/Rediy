@@ -25,7 +25,7 @@
 **What to build:**
 1. Create `src/net/connection.h` and `src/net/connection.cpp`.
 2. Each `Connection` owns:
-   - `Fd::UniqueFd m_socket` (non-blocking).
+   - `Net::UniqueFd m_socket` (non-blocking).
    - `std::string m_inputBuffer` (bounded by configurable max input size).
    - `std::string m_outputBuffer` + `std::size_t m_outputOffset` (drain offset; compact/clear when drained, bounded by ~16 MB cap).
    - `bool m_closeAfterFlush` (used when sending a protocol error before closing).

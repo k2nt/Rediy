@@ -5,7 +5,7 @@
 #include <unistd.h>
 #include <utility>
 
-#include "net/fd/unique_fd.h"
+#include "net/unique_fd.h"
 
 namespace
 {

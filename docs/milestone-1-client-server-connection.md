@@ -10,7 +10,7 @@
 ## Checkpoint 1.1: RAII file descriptor (`UniqueFd`)
 
 **What to build:**
-1. Create `src/net/fd/unique_fd.h` and `src/net/fd/unique_fd.cpp`.
+1. Create `src/net/unique_fd.h` and `src/net/unique_fd.cpp`.
 2. Make `UniqueFd` move-only (delete copy constructor and copy assignment; implement `noexcept` move constructor and move assignment using `std::exchange(m_fd, -1)`).
 3. Close the owned descriptor in `~UniqueFd()` when `m_fd >= 0`, ignoring `::close()` errors and never throwing from a destructor.
 

@@ -20,7 +20,7 @@ target_compile_options(Rediy_core PRIVATE
 )
 
 add_library(Rediy_net STATIC
-    src/net/fd/unique_fd.cpp
+    src/net/unique_fd.cpp
     src/net/tcp_server_config.cpp
     src/net/tcp_server.cpp
 )

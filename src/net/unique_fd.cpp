@@ -1,6 +1,3 @@
-#include <unistd.h>
-#include <utility>
-
 #include "unique_fd.h"
 
 namespace Net
@@ -11,10 +8,7 @@ UniqueFd::UniqueFd(int fd)
 
 UniqueFd::~UniqueFd()
 {
-    if (m_fd >= 0)
-    {
-        ::close(m_fd);
-    }
+    this->closeSocket();
 }
 
 UniqueFd::UniqueFd(UniqueFd&& other) noexcept
@@ -24,27 +18,16 @@ UniqueFd& UniqueFd::operator=(UniqueFd&& other) noexcept
 {
     if (this != &other)
     {
-        // Close the current file descriptor if it is valid before taking ownership of the new one.
-        if (m_fd >= 0)
-        {
-            ::close(m_fd);
-        }
-
-        // Take ownership of the new file descriptor from the other UniqueFd instance.
-        m_fd = std::exchange(other.m_fd, -1);
+        this->closeSocket();
+        this->m_fd = std::exchange(other.m_fd, -1);
     }
 
     return *this;
 }
 
-[[nodiscard]] int UniqueFd::Get() const noexcept
+int UniqueFd::Get() const
 {
-    return m_fd;
-}
-
-[[nodiscard]] bool UniqueFd::Valid() const noexcept
-{
-    return m_fd >= 0;
+    return this->m_fd;
 }
 
 }
