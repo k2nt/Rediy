@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace Net::Default
+namespace Net::Constant
 {
 
 // DEFAULT VALUES

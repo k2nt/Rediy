@@ -4,17 +4,17 @@
 #include <cstdint>
 #include <string>
 
-#include "net/default/default.h"
+#include "net/constant/constant.h"
 
 namespace Net
 {
 
 struct TcpServerConfig
 {
-    std::string address = Net::Default::LOOPBACK_ADDRESS;
-    std::uint16_t port = Net::Default::SERVER_PORT;
-    int maxConnections = Net::Default::MAX_CONNECTIONS;
-    std::size_t readBufferSizeBytes = Net::Default::BUFFER_SIZE_BYTES;
+    std::string address = Net::Constant::LOOPBACK_ADDRESS;
+    std::uint16_t port = Net::Constant::SERVER_PORT;
+    int maxConnections = Net::Constant::MAX_CONNECTIONS;
+    std::size_t readBufferSizeBytes = Net::Constant::BUFFER_SIZE_BYTES;
     bool reuseAddress = true;
 };
 

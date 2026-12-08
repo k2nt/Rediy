@@ -11,7 +11,7 @@
 #include <system_error>
 
 #include "logging/logger.h"
-#include "net/default/default.h"
+#include "net/constant/constant.h"
 #include "net/fd/unique_fd.h"
 #include "net/socket_error.h"
 #include "net/tcp_server.h"
@@ -70,7 +70,7 @@ TEST(TcpServerConfig, AcceptsDefaultConfig)
 TEST(TcpServerConfig, AcceptsMaxReadBufferSize)
 {
     Net::TcpServerConfig config{};
-    config.readBufferSizeBytes = Net::Default::MAX_BUFFER_SIZE_BYTES;
+    config.readBufferSizeBytes = Net::Constant::MAX_BUFFER_SIZE_BYTES;
     EXPECT_NO_THROW(Net::ValidateTcpServerConfig(config));
 }
 
@@ -84,7 +84,7 @@ TEST(TcpServerConfig, ThrowsOnZeroReadBufferSize)
 TEST(TcpServerConfig, ThrowsOnReadBufferSizeExceedingMax)
 {
     Net::TcpServerConfig config{};
-    config.readBufferSizeBytes = Net::Default::MAX_BUFFER_SIZE_BYTES + 1;
+    config.readBufferSizeBytes = Net::Constant::MAX_BUFFER_SIZE_BYTES + 1;
     EXPECT_THROW(Net::ValidateTcpServerConfig(config), std::invalid_argument);
 }
 
@@ -154,7 +154,7 @@ TEST(TcpServer, ThrowsOnReadBufferSizeExceedingMax)
 
     Net::TcpServerConfig config{};
     config.port = 0;
-    config.readBufferSizeBytes = Net::Default::MAX_BUFFER_SIZE_BYTES + 1;
+    config.readBufferSizeBytes = Net::Constant::MAX_BUFFER_SIZE_BYTES + 1;
 
     Net::TcpServer server{logger, config};
 

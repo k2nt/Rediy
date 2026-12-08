@@ -24,7 +24,7 @@
 ## Checkpoint 1.2: Blocking TCP listener and `+PONG` echo loop
 
 **What to build:**
-1. Add `TcpServerConfig` (`address = "127.0.0.1"`, `port = 5123`, `maxConnections`, `readBufferSizeBytes`, `reuseAddress = true`) and defaults in `src/net/default/default.h`.
+1. Add `TcpServerConfig` (`address = "127.0.0.1"`, `port = 5123`, `maxConnections`, `readBufferSizeBytes`, `reuseAddress = true`) and constants in `src/net/constant/constant.h`.
 2. Build `TcpServer` (`src/net/tcp_server.h`, `src/net/tcp_server.cpp`):
    - Create an `AF_INET`, `SOCK_STREAM` socket wrapped in `UniqueFd`.
    - Set `SO_REUSEADDR` before `::bind()`.
