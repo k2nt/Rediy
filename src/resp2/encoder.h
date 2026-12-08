@@ -7,14 +7,15 @@
 namespace Resp2
 {
 
-// Write directly to output string reference
-// Compared to returning a new string, this avoids unnecessary buffers from returning by value
-
 /**
- * Append the encoded representation of a RESP2 reply to the output string.
+ * Appends a RESP2 reply's wire representation directly to out.
  *
- * @param reply The Reply object to encode.
- * @param out The string to append the encoded result to.
+ * Existing contents are preserved. Bulk strings are encoded as binary data,
+ * including embedded null bytes and CRLF sequences.
+ *
+ * @param reply Reply to encode.
+ * @param out String receiving the encoded bytes.
+ * @throws std::invalid_argument If a SimpleString or Error contains CR or LF.
  */
 void AppendEncoded(const Reply& reply, std::string& out);
 

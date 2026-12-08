@@ -11,9 +11,25 @@
 namespace Net
 {
 
+/**
+ * A blocking IPv4 TCP server that accepts and handles one client at a time.
+ *
+ * The logger must remain valid for the lifetime of the server. The server owns
+ * its listening socket and releases it during destruction.
+ */
 class TcpServer
 {
 public:
+    /**
+     * Constructs a server and creates its listening socket.
+     *
+     * Address reuse is configured immediately; binding and listening are
+     * deferred until Run().
+     *
+     * @param logger Logger used for server and client events.
+     * @param config Server configuration.
+     * @throws std::system_error If the socket cannot be created or configured.
+     */
     explicit TcpServer(Logging::Logger& logger, TcpServerConfig config = {});
     ~TcpServer() = default;
 
@@ -22,6 +38,15 @@ public:
     TcpServer(TcpServer&&) = delete;
     TcpServer& operator=(TcpServer&&) = delete;
 
+    /**
+     * Starts the server and continuously accepts clients.
+     *
+     * This method blocks and handles one client at a time. Client-specific
+     * system errors are logged before the server accepts the next connection.
+     *
+     * @throws std::invalid_argument If the server configuration is invalid.
+     * @throws std::system_error If the listener cannot start or accept fails.
+     */
     void Run();
 
 private:
