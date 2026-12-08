@@ -3,7 +3,7 @@
 #include <utility>
 #include <unistd.h>
 
-namespace Net::Fd
+namespace Net
 {
 
 /**

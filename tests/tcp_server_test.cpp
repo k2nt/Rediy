@@ -22,7 +22,7 @@ namespace
 
 struct BoundListener
 {
-    Net::Fd::UniqueFd socket;
+    Net::UniqueFd socket;
     std::uint16_t port;
 };
 
@@ -31,7 +31,7 @@ BoundListener BindLoopbackListener()
     const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
     EXPECT_NE(fd, -1);
 
-    Net::Fd::UniqueFd listener{fd};
+    Net::UniqueFd listener{fd};
 
     sockaddr_in addr{};
     addr.sin_family = AF_INET;

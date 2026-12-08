@@ -50,19 +50,19 @@ public:
     void Run();
 
 private:
-    [[nodiscard]] static Fd::UniqueFd createListenerSocket();
+    [[nodiscard]] static UniqueFd createListenerSocket();
     void configureAddressReuse();
     void bindSocketToAddress();
     void listenOnSocket();
-    Fd::UniqueFd acceptConnection();
-    [[nodiscard]] std::vector<char> readFromSocket(const Fd::UniqueFd& clientSocket, std::size_t maxBytes);
-    std::size_t replyClient(const Fd::UniqueFd& clientSocket, std::span<const char> reply);
-    void handleClient(const Fd::UniqueFd& clientSocket);
+    UniqueFd acceptConnection();
+    [[nodiscard]] std::vector<char> readFromSocket(const UniqueFd& clientSocket, std::size_t maxBytes);
+    std::size_t replyClient(const UniqueFd& clientSocket, std::span<const char> reply);
+    void handleClient(const UniqueFd& clientSocket);
 
 private:
     Logging::Logger& m_logger;
     TcpServerConfig m_config;
-    Fd::UniqueFd m_socket;
+    UniqueFd m_socket;
 };
 
 }

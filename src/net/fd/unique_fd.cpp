@@ -1,6 +1,6 @@
 #include "unique_fd.h"
 
-namespace Net::Fd
+namespace Net
 {
 
 UniqueFd::UniqueFd(int fd)

@@ -40,7 +40,7 @@ void TcpServer::Run()
 
     for (;;)
     {
-        Fd::UniqueFd clientSocket = this->acceptConnection();
+        UniqueFd clientSocket = this->acceptConnection();
 
         m_logger.LogDebug(
             std::format(
@@ -62,7 +62,7 @@ void TcpServer::Run()
     }
 }
 
-Fd::UniqueFd TcpServer::createListenerSocket()
+UniqueFd TcpServer::createListenerSocket()
 {
     int fd = ::socket(AF_INET, SOCK_STREAM, 0);
 
@@ -75,7 +75,7 @@ Fd::UniqueFd TcpServer::createListenerSocket()
             "Failed to create socket");
     }
 
-    return Fd::UniqueFd(fd);
+    return UniqueFd(fd);
 }
 
 void TcpServer::configureAddressReuse()
@@ -150,7 +150,7 @@ void TcpServer::listenOnSocket()
     }
 }
 
-Fd::UniqueFd TcpServer::acceptConnection()
+UniqueFd TcpServer::acceptConnection()
 {
     int clientFd = -1;
 
@@ -188,11 +188,11 @@ Fd::UniqueFd TcpServer::acceptConnection()
         break;
     }
 
-    return Fd::UniqueFd(clientFd);
+    return UniqueFd(clientFd);
 }
 
 std::vector<char> TcpServer::readFromSocket(
-    const Fd::UniqueFd& clientSocket,
+    const UniqueFd& clientSocket,
     std::size_t maxBytes)
 {
     std::vector<char> buffer(maxBytes);
@@ -227,7 +227,7 @@ std::vector<char> TcpServer::readFromSocket(
 }
 
 std::size_t TcpServer::replyClient(
-    const Fd::UniqueFd& clientSocket, 
+    const UniqueFd& clientSocket, 
     std::span<const char> reply)
 {
     std::size_t totalSent = 0;
@@ -272,7 +272,7 @@ std::size_t TcpServer::replyClient(
     return totalSent;
 }
 
-void TcpServer::handleClient(const Fd::UniqueFd& clientSocket)
+void TcpServer::handleClient(const UniqueFd& clientSocket)
 {
     while (true)
     {

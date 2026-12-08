@@ -28,17 +28,17 @@ std::pair<int, int> CreatePipePair()
 
 TEST(UniqueFd, EmptyConstruction)
 {
-    Net::Fd::UniqueFd fd{-1};
+    Net::UniqueFd fd{-1};
     EXPECT_EQ(fd.Get(), -1);
 }
 
 TEST(UniqueFd, ClosesDescriptorOnDestruction)
 {
     const auto [readRaw, writeRaw] = CreatePipePair();
-    Net::Fd::UniqueFd writeFd{writeRaw};
+    Net::UniqueFd writeFd{writeRaw};
 
     {
-        Net::Fd::UniqueFd readFd{readRaw};
+        Net::UniqueFd readFd{readRaw};
         EXPECT_EQ(readFd.Get(), readRaw);
         EXPECT_TRUE(IsDescriptorOpen(readRaw));
     }
@@ -51,11 +51,11 @@ TEST(UniqueFd, ClosesDescriptorOnDestruction)
 TEST(UniqueFd, MoveConstructorTransfersOwnership)
 {
     const auto [readRaw, writeRaw] = CreatePipePair();
-    Net::Fd::UniqueFd writeFd{writeRaw};
+    Net::UniqueFd writeFd{writeRaw};
 
     {
-        Net::Fd::UniqueFd source{readRaw};
-        Net::Fd::UniqueFd destination{std::move(source)};
+        Net::UniqueFd source{readRaw};
+        Net::UniqueFd destination{std::move(source)};
 
         EXPECT_EQ(source.Get(), -1);
         EXPECT_EQ(destination.Get(), readRaw);
@@ -70,8 +70,8 @@ TEST(UniqueFd, MoveAssignmentClosesPreviousAndTransfers)
     const auto [firstRaw, secondRaw] = CreatePipePair();
 
     {
-        Net::Fd::UniqueFd first{firstRaw};
-        Net::Fd::UniqueFd second{secondRaw};
+        Net::UniqueFd first{firstRaw};
+        Net::UniqueFd second{secondRaw};
 
         first = std::move(second);
 
@@ -87,10 +87,10 @@ TEST(UniqueFd, MoveAssignmentClosesPreviousAndTransfers)
 TEST(UniqueFd, SelfMoveAssignmentKeepsDescriptorOpen)
 {
     const auto [readRaw, writeRaw] = CreatePipePair();
-    Net::Fd::UniqueFd writeFd{writeRaw};
-    Net::Fd::UniqueFd readFd{readRaw};
+    Net::UniqueFd writeFd{writeRaw};
+    Net::UniqueFd readFd{readRaw};
 
-    Net::Fd::UniqueFd& alias = readFd;
+    Net::UniqueFd& alias = readFd;
     readFd = std::move(alias);
 
     EXPECT_EQ(readFd.Get(), readRaw);
