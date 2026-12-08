@@ -66,6 +66,7 @@ if(BUILD_TESTING)
     add_executable(Rediy_tests
         tests/smoke_test.cpp
         tests/logging_test.cpp
+        tests/resp_encoder_test.cpp
         tests/unique_fd_test.cpp
         tests/tcp_server_test.cpp
     )
