@@ -15,22 +15,22 @@ namespace Resp2
 
 struct SimpleString
 {
-    std::string value;
+    std::string Value;
 };
 
 struct Error
 {
-    std::string value;
+    std::string Value;
 };
 
 struct Integer
 {
-    std::int64_t value;
+    std::int64_t Value;
 };
 
 struct BulkString
 {
-    std::string value;
+    std::string Value;
 };
 
 struct NullBulk {};
@@ -40,7 +40,7 @@ struct Reply;
 
 struct Array
 {
-    std::vector<Reply> elements;
+    std::vector<Reply> Elements;
 };
 
 struct Reply
@@ -57,7 +57,7 @@ struct Reply
         Integer,
         BulkString,
         NullBulk,
-        Array> value;
+        Array> Value;
 };
 
 }

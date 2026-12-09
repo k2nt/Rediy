@@ -3,8 +3,11 @@
 namespace Resp2
 {
 
-std::expected<std::optional<ParsedCommand>, ParserError> ParseString()
+std::expected<std::optional<ParsedCommand>, ParserError> ParseCommand(
+    std::string_view command,
+    const ParseLimit& limit)
 {
+
 }
 
 }

@@ -65,7 +65,7 @@ private:
      */
     [[nodiscard]] bool valid() const
     {
-        return m_fd >= 0;
+        return this->m_fd >= 0;
     }
 
     /**

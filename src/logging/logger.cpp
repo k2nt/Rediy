@@ -38,10 +38,10 @@ void Logger::log(LogLevel level, std::string_view message)
 
     const auto levelName = LogLevelToStringView(level);
 
-    const auto color = m_isTerminalColor ? LogLevelTerminalColor(level) : std::string_view{};
-    const auto reset = m_isTerminalColor ? RESET : std::string_view{};
+    const auto color = this->m_isTerminalColor ? LogLevelTerminalColor(level) : std::string_view{};
+    const auto reset = this->m_isTerminalColor ? RESET : std::string_view{};
 
-    m_output << std::format(
+    this->m_output << std::format(
         "{}{:%FT%TZ} [{}] {}{}\n",
         color, now, levelName, message, reset);
 }

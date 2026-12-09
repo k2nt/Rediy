@@ -26,23 +26,23 @@ TcpServer::TcpServer(Logging::Logger& logger, TcpServerConfig config)
 
 void TcpServer::Run()
 {
-    ValidateTcpServerConfig(m_config);
+    ValidateTcpServerConfig(this->m_config);
 
     this->bindSocketToAddress();
 
     this->listenOnSocket();
     
-    m_logger.LogInfo(std::format(
+    this->m_logger.LogInfo(std::format(
         "Server is live on {}:{} [fd={}]",
-        m_config.address,
-        m_config.port,
-        m_socket.Get()));
+        this->m_config.address,
+        this->m_config.port,
+        this->m_socket.Get()));
 
     for (;;)
     {
         UniqueFd clientSocket = this->acceptConnection();
 
-        m_logger.LogDebug(
+        this->m_logger.LogDebug(
             std::format(
                 "[TcpServer::Run] Client connected [fd={}]", 
                 clientSocket.Get()));
@@ -53,7 +53,7 @@ void TcpServer::Run()
         }
         catch (const std::system_error& ex)
         {
-            m_logger.LogWarning(
+            this->m_logger.LogWarning(
                 std::format(
                     "Client error: {} [fd={}]", 
                     ex.what(), 
@@ -80,10 +80,10 @@ UniqueFd TcpServer::createListenerSocket()
 
 void TcpServer::configureAddressReuse()
 {
-    const int enabled = m_config.reuseAddress;
+    const int enabled = this->m_config.reuseAddress;
 
     int optResult = ::setsockopt(
-        m_socket.Get(), 
+        this->m_socket.Get(), 
         SOL_SOCKET, 
         SO_REUSEADDR, 
         &enabled, 
@@ -103,17 +103,17 @@ void TcpServer::bindSocketToAddress()
 {
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
-    addr.sin_port = htons(m_config.port);
+    addr.sin_port = htons(this->m_config.port);
 
     const int addrParsed = ::inet_pton(
         AF_INET,
-        m_config.address.c_str(),
+        this->m_config.address.c_str(),
         &addr.sin_addr);
 
     if (addrParsed == 0)
     {
         throw std::invalid_argument(
-            std::format("Invalid IPv4 address: {}", m_config.address));
+            std::format("Invalid IPv4 address: {}", this->m_config.address));
     }
 
     if (addrParsed == -1)
@@ -122,7 +122,7 @@ void TcpServer::bindSocketToAddress()
     }
 
     const int bindResult = ::bind(
-        m_socket.Get(),
+        this->m_socket.Get(),
         reinterpret_cast<const sockaddr*>(&addr),
         sizeof(addr));
 
@@ -138,7 +138,9 @@ void TcpServer::bindSocketToAddress()
 
 void TcpServer::listenOnSocket()
 {
-    const int listenResult = ::listen(m_socket.Get(), m_config.maxConnections);
+    const int listenResult = ::listen(
+        this->m_socket.Get(),
+        this->m_config.maxConnections);
 
     // Throw on all error signals
     if (listenResult == -1)
@@ -156,7 +158,7 @@ UniqueFd TcpServer::acceptConnection()
 
     while (true)
     {
-        clientFd = ::accept(m_socket.Get(), nullptr, nullptr);
+        clientFd = ::accept(this->m_socket.Get(), nullptr, nullptr);
         if (clientFd == -1)
         {
             const int err = errno;
@@ -164,13 +166,13 @@ UniqueFd TcpServer::acceptConnection()
             switch (ClassifyAcceptError(err))
             {
                 case AcceptErrorAction::Retry:
-                    m_logger.LogDebug(std::format(
+                    this->m_logger.LogDebug(std::format(
                         "Transient accept error ({}); Retrying",
                         std::generic_category().message(err)));
                     continue;
 
                 case AcceptErrorAction::Backoff:
-                    m_logger.LogWarning(std::format(
+                    this->m_logger.LogWarning(std::format(
                         "Accept resource limit reached ({}); Backing off",
                         std::generic_category().message(err)));
                     std::this_thread::sleep_for(std::chrono::milliseconds{100});
@@ -209,7 +211,7 @@ std::vector<char> TcpServer::readFromSocket(
         {
             if (errno == EINTR)
             {
-                m_logger.LogDebug("Buffer read interrupted by signal; Retrying");
+                this->m_logger.LogDebug("Buffer read interrupted by signal; Retrying");
                 continue;
             }
 
@@ -246,7 +248,7 @@ std::size_t TcpServer::replyClient(
 
             if (err == EINTR)
             {
-                m_logger.LogDebug("Send interrupted by signal; Retrying");
+                this->m_logger.LogDebug("Send interrupted by signal; Retrying");
                 continue;
             }
 
@@ -278,9 +280,9 @@ void TcpServer::handleClient(const UniqueFd& clientSocket)
     {
         std::vector<char> clientData = this->readFromSocket(
             clientSocket, 
-            m_config.readBufferSizeBytes);
+            this->m_config.readBufferSizeBytes);
 
-        m_logger.LogDebug(
+        this->m_logger.LogDebug(
             std::format(
                 "[TcpServer::handleClient] Read {} bytes from client [fd={}]", 
                 clientData.size(),
@@ -288,7 +290,7 @@ void TcpServer::handleClient(const UniqueFd& clientSocket)
 
         if (clientData.empty())
         {
-            m_logger.LogDebug(
+            this->m_logger.LogDebug(
                 std::format(
                     "[TcpServer::handleClient] Client disconnected [fd={}]", 
                     clientSocket.Get()));
@@ -299,7 +301,7 @@ void TcpServer::handleClient(const UniqueFd& clientSocket)
         constexpr std::string_view response = "+PONG\r\n";
         const std::size_t bytesSent = this->replyClient(clientSocket, response);
         
-        m_logger.LogDebug(
+        this->m_logger.LogDebug(
             std::format(
                 "[TcpServer::handleClient] Sent {} bytes to client [fd={}]", 
                 bytesSent,
