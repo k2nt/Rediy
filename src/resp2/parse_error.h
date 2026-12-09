@@ -3,11 +3,11 @@
 namespace Resp2
 {
 
-enum class ParserError 
+enum class ParseError 
 {
     InvalidPrefix,
     InvalidLength,
-    EmptyArray,
+    EmptyCommand,
     InvalidCrlf,
     TooManyArgs,
     BulkStringTooLarge

@@ -25,10 +25,10 @@ void ExpectEncoding(const Resp2::Reply& reply, std::string_view expected)
 TEST(RespEncoder, EncodesExactWireBytes)
 {
     ExpectEncoding(Resp2::Reply{Resp2::SimpleString{"OK"}}, "+OK\r\n");
-    ExpectEncoding(Resp2::Reply{Resp2::Error{"ERR bad"}}, "-ERR bad\r\n");
+    ExpectEncoding(Resp2::Reply{Resp2::SimpleError{"ERR bad"}}, "-ERR bad\r\n");
     ExpectEncoding(Resp2::Reply{Resp2::BulkString{"hello"}}, "$5\r\nhello\r\n");
     ExpectEncoding(Resp2::Reply{Resp2::BulkString{""}}, "$0\r\n\r\n");
-    ExpectEncoding(Resp2::Reply{Resp2::NullBulk{}}, "$-1\r\n");
+    ExpectEncoding(Resp2::Reply{Resp2::NullBulkString{}}, "$-1\r\n");
     ExpectEncoding(Resp2::Reply{Resp2::Array{}}, "*0\r\n");
 }
 
@@ -66,7 +66,7 @@ TEST(RespEncoder, PreservesBinaryBulkString)
 TEST(RespEncoder, EncodesNestedArrays)
 {
     const Resp2::Reply nested{Resp2::Array{
-        {Resp2::Reply{Resp2::BulkString{"hi"}}, Resp2::Reply{Resp2::NullBulk{}}}
+        {Resp2::Reply{Resp2::BulkString{"hi"}}, Resp2::Reply{Resp2::NullBulkString{}}}
     }};
     const Resp2::Reply reply{Resp2::Array{
         {Resp2::Reply{Resp2::Integer{42}}, nested}
@@ -86,7 +86,7 @@ TEST(RespEncoder, RejectsCarriageReturnAndLineFeedInLineReplies)
             Resp2::AppendEncoded(Resp2::Reply{Resp2::SimpleString{value}}, out),
             std::invalid_argument);
         EXPECT_THROW(
-            Resp2::AppendEncoded(Resp2::Reply{Resp2::Error{value}}, out),
+            Resp2::AppendEncoded(Resp2::Reply{Resp2::SimpleError{value}}, out),
             std::invalid_argument);
     }
 }

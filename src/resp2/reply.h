@@ -18,7 +18,7 @@ struct SimpleString
     std::string Value;
 };
 
-struct Error
+struct SimpleError
 {
     std::string Value;
 };
@@ -33,7 +33,7 @@ struct BulkString
     std::string Value;
 };
 
-struct NullBulk {};
+struct NullBulkString {};
 
 // Forward declaration of Reply struct to be used in Array struct
 struct Reply;
@@ -53,10 +53,10 @@ struct Reply
     // Use `std::visit(visitor, value)` to apply a visitor to the value based on its type
     std::variant<
         SimpleString,
-        Error,
+        SimpleError,
         Integer,
         BulkString,
-        NullBulk,
+        NullBulkString,
         Array> Value;
 };
 

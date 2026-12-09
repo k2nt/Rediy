@@ -4,7 +4,8 @@
 #include <iterator>
 #include <stdexcept>
 
-#include "resp2/constant/constant.h"
+#include "constant/constant.h"
+#include "util/util.h"
 
 namespace Resp2
 {
@@ -17,7 +18,7 @@ namespace Resp2
 
         void operator()(const SimpleString& arg) const
         {
-            if (arg.Value.find_first_of(Constant::CRLF) != std::string::npos)
+            if (Util::ExistsCarriageReturn(arg.Value) || Util::ExistsLineFeed(arg.Value))
             {
                 throw std::invalid_argument("SimpleString contains CR or LF");
             }
@@ -29,11 +30,11 @@ namespace Resp2
                 Constant::CRLF);
         }
 
-        void operator()(const Error& arg) const
+        void operator()(const SimpleError& arg) const
         {
-            if (arg.Value.find_first_of(Constant::CRLF) != std::string::npos)
+            if (Util::ExistsCarriageReturn(arg.Value) || Util::ExistsLineFeed(arg.Value))
             {
-                throw std::invalid_argument("Error contains CR or LF");
+                throw std::invalid_argument("SimpleError contains CR or LF");
             }
 
             std::format_to(
@@ -63,7 +64,7 @@ namespace Resp2
                 Constant::CRLF);
         }
 
-        void operator()(const NullBulk&) const
+        void operator()(const NullBulkString&) const
         {
             std::format_to(
                 std::back_inserter(this->Out),
