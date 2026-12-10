@@ -3,7 +3,9 @@
 #include <variant>
 
 #include "encoder.h"
+#include "data_type/data_type.h"
 #include "constant/constant.h"
+#include "util/util.h"
 
 namespace Resp
 {
@@ -19,6 +21,11 @@ namespace Resp
 
         void operator()(const DataType::SimpleString& element) const
         {
+            if (Util::ContainsLineBreak(element.Value))
+            {
+                throw std::invalid_argument("Simple string contains line break");
+            }
+
             std::format_to(std::back_inserter(this->m_output), 
                 "+{}{}", 
                 element.Value, 
@@ -27,10 +34,15 @@ namespace Resp
 
         void operator()(const DataType::SimpleError& error) const
         {
+            if (Util::ContainsLineBreak(error.Value))
+            {
+                throw std::invalid_argument("Simple error contains line break");
+            }
+
             std::format_to(
                 std::back_inserter(this->m_output), 
                 "-{}{}", 
-                error.Error, 
+                error.Value, 
                 Constant::CRLF);
         }
 

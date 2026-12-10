@@ -39,7 +39,7 @@ struct RespType<NullBulkString>
     static constexpr RespVersion MinVersion = RespVersion::Resp2;
 };
 
-struct RespType<Aggregate>
+struct RespType<Array>
 {
     static constexpr char Prefix = '*';
     static constexpr RespVersion MinVersion = RespVersion::Resp2;
