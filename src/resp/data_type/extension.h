@@ -1,9 +1,9 @@
 #pragma once
 
-#include "type.h"
+#include "data_type.h"
 #include "resp/resp_version.h"
 
-namespace Resp::Type
+namespace Resp::DataType
 {
 
 template<typename T>

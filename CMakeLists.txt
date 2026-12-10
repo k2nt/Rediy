@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(Rediy_core STATIC
     src/logging/logger.cpp
+    src/resp/encoder.cpp
 )
 
 target_include_directories(Rediy_core PUBLIC
@@ -65,6 +66,7 @@ if(BUILD_TESTING)
     add_executable(Rediy_tests
         tests/smoke_test.cpp
         tests/logging_test.cpp
+        tests/resp_encoder_test.cpp
         tests/unique_fd_test.cpp
         tests/tcp_server_test.cpp
     )
