@@ -7,7 +7,7 @@
 namespace Resp::Util
 {
 
-bool ContainsLineBreak(std::string_view s)
+constexpr bool ContainsLineBreak(std::string_view s) noexcept
 {
     return s.contains(Constant::CR) || s.contains(Constant::LF);
 }

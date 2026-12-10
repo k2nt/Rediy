@@ -3,8 +3,9 @@
 #include <exception>
 #include <iostream>
 
-#include "net/net.h"
+#include "config/rediy_config.h"
 #include "logging/logging.h"
+#include "net/net.h"
 
 int main()
 {
@@ -12,12 +13,23 @@ int main()
     // Without this, writing to a closed client socket would generate a SIGPIPE signal and terminate the program
     std::signal(SIGPIPE, SIG_IGN);
 
-    Logging::Logger logger{std::cout};
+    Config::RediyConfig config{};
 
     try
     {
-        Net::TcpServerConfig config{};
-        Net::TcpServer server{logger, config};
+        config.Validate();
+    }
+    catch (const std::exception& ex)
+    {
+        std::cerr << "Invalid config: " << ex.what() << '\n';
+        return EXIT_FAILURE;
+    }
+
+    Logging::Logger logger{std::cout, config.Log};
+
+    try
+    {
+        Net::TcpServer server{logger, config.Server};
         server.Run();
     }
     catch (const std::exception& ex)

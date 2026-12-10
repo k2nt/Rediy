@@ -7,8 +7,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(Rediy_core STATIC
+    src/logging/log_config.cpp
     src/logging/logger.cpp
     src/resp/encoder.cpp
+    src/resp/resp_config.cpp
 )
 
 target_include_directories(Rediy_core PUBLIC
@@ -20,6 +22,7 @@ target_compile_options(Rediy_core PRIVATE
 )
 
 add_library(Rediy_net STATIC
+    src/config/rediy_config.cpp
     src/net/unique_fd.cpp
     src/net/tcp_server_config.cpp
     src/net/tcp_server.cpp
@@ -66,6 +69,7 @@ if(BUILD_TESTING)
     add_executable(Rediy_tests
         tests/smoke_test.cpp
         tests/logging_test.cpp
+        tests/rediy_config_test.cpp
         tests/resp_encoder_test.cpp
         tests/unique_fd_test.cpp
         tests/tcp_server_test.cpp

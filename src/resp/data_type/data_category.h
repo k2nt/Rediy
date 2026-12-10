@@ -3,10 +3,11 @@
 namespace Resp::DataType
 {
 
-class SimpleCategory {};
-
-class BulkCategory {};
-
-class AggregateCategory {};
+enum class DataCategory
+{
+    Simple,
+    Bulk,
+    Aggregate
+};
 
 }

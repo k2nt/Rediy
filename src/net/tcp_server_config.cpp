@@ -13,17 +13,17 @@ namespace Net
 
 void ValidateTcpServerConfig(const TcpServerConfig& config)
 {
-    if (config.address.empty())
+    if (config.Address.empty())
     {
         throw std::invalid_argument("Address cannot be empty");
     }
 
-    if (config.address.size() >= INET_ADDRSTRLEN)
+    if (config.Address.size() >= INET_ADDRSTRLEN)
     {
         throw std::invalid_argument("Address is too long");
     }
 
-    if (config.address.find('\0') != std::string::npos)
+    if (config.Address.find('\0') != std::string::npos)
     {
         throw std::invalid_argument("Address contains a null byte");
     }
@@ -31,13 +31,13 @@ void ValidateTcpServerConfig(const TcpServerConfig& config)
     in_addr parsedAddr{};
     const int addrParsed = ::inet_pton(
         AF_INET,
-        config.address.c_str(),
+        config.Address.c_str(),
         &parsedAddr);
 
     if (addrParsed == 0)
     {
         throw std::invalid_argument(
-            std::format("Invalid IPv4 address: {}", config.address));
+            std::format("Invalid IPv4 address: {}", config.Address));
     }
 
     if (addrParsed == -1)
@@ -48,17 +48,17 @@ void ValidateTcpServerConfig(const TcpServerConfig& config)
             "inet_pton");
     }
 
-    if (config.maxConnections <= 0)
+    if (config.MaxConnections <= 0)
     {
         throw std::invalid_argument("Max connections must be positive");
     }
 
-    if (config.readBufferSizeBytes == 0)
+    if (config.ReadBufferSizeBytes == 0)
     {
         throw std::invalid_argument("Buffer size must be greater than zero");
     }
 
-    if (config.readBufferSizeBytes > Net::Constant::MAX_BUFFER_SIZE_BYTES)
+    if (config.ReadBufferSizeBytes > Net::Constant::MAX_BUFFER_SIZE_BYTES)
     {
         throw std::invalid_argument(
             "Buffer size exceeds the maximum buffer size");

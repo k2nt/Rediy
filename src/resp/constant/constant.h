@@ -1,12 +1,22 @@
 #pragma once
 
-#include <string>
+#include <cstddef>
+#include <string_view>
+
+#include "../../util/util.h"
 
 namespace Resp::Constant
 {
 
-constexpr std::string CR = "\r";
-constexpr std::string LF = "\n";
-constexpr std::string CRLF = "\r\n";
+inline constexpr char CR = '\r';
+inline constexpr char LF = '\n';
+inline constexpr std::string_view CRLF = "\r\n";
+
+// RESP limit upper bounds
+
+inline constexpr std::size_t MAX_LINE_LENGTH_BYTES = ::Util::Kilobytes(64);
+inline constexpr std::size_t MAX_BULK_LENGTH_BYTES = ::Util::Megabytes(16);
+inline constexpr std::size_t MAX_ARRAY_LENGTH = 10'000;
+inline constexpr std::size_t MAX_NESTING_DEPTH = 16;
 
 }

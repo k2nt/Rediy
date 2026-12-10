@@ -34,8 +34,8 @@ void TcpServer::Run()
     
     this->m_logger.LogInfo(std::format(
         "Server is live on {}:{} [fd={}]",
-        this->m_config.address,
-        this->m_config.port,
+        this->m_config.Address,
+        this->m_config.Port,
         this->m_socket.Get()));
 
     for (;;)
@@ -80,7 +80,7 @@ UniqueFd TcpServer::createListenerSocket()
 
 void TcpServer::configureAddressReuse()
 {
-    const int enabled = this->m_config.reuseAddress;
+    const int enabled = this->m_config.ReuseAddress;
 
     int optResult = ::setsockopt(
         this->m_socket.Get(), 
@@ -103,17 +103,17 @@ void TcpServer::bindSocketToAddress()
 {
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
-    addr.sin_port = htons(this->m_config.port);
+    addr.sin_port = htons(this->m_config.Port);
 
     const int addrParsed = ::inet_pton(
         AF_INET,
-        this->m_config.address.c_str(),
+        this->m_config.Address.c_str(),
         &addr.sin_addr);
 
     if (addrParsed == 0)
     {
         throw std::invalid_argument(
-            std::format("Invalid IPv4 address: {}", this->m_config.address));
+            std::format("Invalid IPv4 address: {}", this->m_config.Address));
     }
 
     if (addrParsed == -1)
@@ -140,7 +140,7 @@ void TcpServer::listenOnSocket()
 {
     const int listenResult = ::listen(
         this->m_socket.Get(),
-        this->m_config.maxConnections);
+        this->m_config.MaxConnections);
 
     // Throw on all error signals
     if (listenResult == -1)
@@ -280,7 +280,7 @@ void TcpServer::handleClient(const UniqueFd& clientSocket)
     {
         std::vector<char> clientData = this->readFromSocket(
             clientSocket, 
-            this->m_config.readBufferSizeBytes);
+            this->m_config.ReadBufferSizeBytes);
 
         this->m_logger.LogDebug(
             std::format(

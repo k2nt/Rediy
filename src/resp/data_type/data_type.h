@@ -5,39 +5,37 @@
 #include <variant>
 #include <vector>
 
-#include "data_category.h"
-
 namespace Resp::DataType
 {
 
-struct SimpleString : SimpleCategory
+struct SimpleString
 {
     std::string Value;
 };
 
-struct SimpleError : SimpleCategory
+struct SimpleError
 {
     std::string Value;
 };
 
-struct Integer : SimpleCategory
+struct Integer
 {
     std::int64_t Value;
 };
 
-struct BulkString : BulkCategory
+struct BulkString
 {
     std::string Value;
 };
 
-struct NullBulkString : BulkCategory
+struct NullBulkString
 {
 };
 
 // Forward declaration for Element
 struct Element;
 
-struct Array : AggregateCategory
+struct Array
 {
     std::vector<Element> Elements;
 };

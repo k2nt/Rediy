@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
 #include <string>
 
 #include "resp/encoder.h"
@@ -9,10 +10,12 @@
 namespace
 {
 
-std::string Encode(const Resp::DataType::Element& element)
+std::string Encode(
+    const Resp::DataType::Element& element,
+    const Resp::Limits& limits = {})
 {
     std::string output;
-    Resp::AppendEncoded(element, output);
+    Resp::AppendEncoded(element, output, limits);
     return output;
 }
 
@@ -92,6 +95,124 @@ TEST(RespEncoder, EncodesNullBulkString)
         "$-1\r\n");
 }
 
+TEST(RespEncoder, EnforcesBulkStringLengthLimit)
+{
+    Resp::Limits limits;
+    limits.MaxBulkSizeBytes = 3;
+
+    EXPECT_EQ(
+        Encode(Resp::DataType::Element{
+            Resp::DataType::BulkString{std::string("a\0b", 3)}}, limits),
+        std::string("$3\r\na\0b\r\n", 9));
+
+    EXPECT_THROW(
+        (void)Encode(Resp::DataType::Element{
+            Resp::DataType::BulkString{"abcd"}}, limits),
+        std::invalid_argument);
+
+    Resp::DataType::Array array;
+    array.Elements.push_back(
+        Resp::DataType::Element{Resp::DataType::BulkString{"abcd"}});
+
+    EXPECT_THROW(
+        (void)Encode(Resp::DataType::Element{std::move(array)}, limits),
+        std::invalid_argument);
+}
+
+TEST(RespEncoder, EnforcesArrayLengthLimit)
+{
+    Resp::Limits limits;
+    limits.MaxArrayLength = 2;
+
+    Resp::DataType::Array array;
+    array.Elements.resize(
+        2, Resp::DataType::Element{Resp::DataType::Integer{1}});
+
+    EXPECT_EQ(
+        Encode(Resp::DataType::Element{array}, limits),
+        "*2\r\n:1\r\n:1\r\n");
+
+    array.Elements.push_back(
+        Resp::DataType::Element{Resp::DataType::Integer{1}});
+
+    EXPECT_THROW(
+        (void)Encode(Resp::DataType::Element{array}, limits),
+        std::invalid_argument);
+
+    Resp::DataType::Array outer;
+    outer.Elements.push_back(Resp::DataType::Element{std::move(array)});
+
+    EXPECT_THROW(
+        (void)Encode(Resp::DataType::Element{std::move(outer)}, limits),
+        std::invalid_argument);
+}
+
+TEST(RespEncoder, EnforcesArrayNestingDepthLimit)
+{
+    Resp::Limits limits;
+    limits.MaxNestingDepth = 2;
+
+    Resp::DataType::Array array;
+    array.Elements.push_back(
+        Resp::DataType::Element{Resp::DataType::Array{}});
+    array.Elements.push_back(
+        Resp::DataType::Element{Resp::DataType::Array{}});
+
+    EXPECT_EQ(
+        Encode(Resp::DataType::Element{array}, limits),
+        "*2\r\n*0\r\n*0\r\n");
+
+    Resp::DataType::Array outer;
+    outer.Elements.push_back(Resp::DataType::Element{std::move(array)});
+
+    EXPECT_THROW(
+        (void)Encode(Resp::DataType::Element{std::move(outer)}, limits),
+        std::invalid_argument);
+
+    limits.MaxNestingDepth = 1;
+    Resp::DataType::Array flat;
+    flat.Elements.push_back(
+        Resp::DataType::Element{Resp::DataType::Integer{1}});
+
+    EXPECT_EQ(
+        Encode(Resp::DataType::Element{std::move(flat)}, limits),
+        "*1\r\n:1\r\n");
+}
+
+TEST(RespEncoder, EnforcesDefaultLimits)
+{
+    const Resp::Limits limits;
+
+    EXPECT_THROW(
+        (void)Encode(Resp::DataType::Element{
+            Resp::DataType::BulkString{
+                std::string(limits.MaxBulkSizeBytes + 1, 'x')}}),
+        std::invalid_argument);
+
+    Resp::DataType::Array array;
+    array.Elements.resize(limits.MaxArrayLength + 1);
+
+    EXPECT_THROW(
+        (void)Encode(Resp::DataType::Element{std::move(array)}),
+        std::invalid_argument);
+}
+
+TEST(RespEncoder, RejectsInvalidLimitsBeforeAppending)
+{
+    Resp::Limits limits;
+    limits.MaxBulkSizeBytes = 0;
+    std::string output = "+EXISTING\r\n";
+
+    EXPECT_THROW(
+        Resp::AppendEncoded(
+            Resp::DataType::Element{Resp::DataType::BulkString{"x"}},
+            output,
+            limits),
+        std::invalid_argument);
+
+    EXPECT_EQ(output, "+EXISTING\r\n");
+}
+
 TEST(RespEncoder, EncodesEmptyArray)
 {
     EXPECT_EQ(
@@ -153,4 +274,27 @@ TEST(RespEncoder, AppendsToExistingOutput)
         output);
 
     EXPECT_EQ(output, "+EXISTING\r\n+PONG\r\n:7\r\n");
+}
+
+TEST(RespEncoder, RejectsLineBreaksInSimpleStringAndSimpleError)
+{
+    EXPECT_THROW(
+        (void)Encode(Resp::DataType::Element{
+            Resp::DataType::SimpleString{"OK\r\n"}}),
+        std::invalid_argument);
+
+    EXPECT_THROW(
+        (void)Encode(Resp::DataType::Element{
+            Resp::DataType::SimpleString{"bad\nline"}}),
+        std::invalid_argument);
+
+    EXPECT_THROW(
+        (void)Encode(Resp::DataType::Element{
+            Resp::DataType::SimpleError{"ERR\rbad"}}),
+        std::invalid_argument);
+
+    EXPECT_THROW(
+        (void)Encode(Resp::DataType::Element{
+            Resp::DataType::SimpleError{"ERR\nbad"}}),
+        std::invalid_argument);
 }

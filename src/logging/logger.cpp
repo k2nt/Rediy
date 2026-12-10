@@ -8,8 +8,15 @@
 namespace Logging
 {
 
-Logger::Logger(std::ostream& output, bool isTerminalColor)
-    : m_output(output), m_isTerminalColor(isTerminalColor) {}
+Logger::Logger(std::ostream& output, bool isTerminalColor, LogLevel minLevel)
+    : m_output(output),
+      m_isTerminalColor(isTerminalColor),
+      m_minLevel(minLevel) {}
+
+Logger::Logger(std::ostream& output, const LogConfig& config)
+    : m_output(output),
+      m_isTerminalColor(config.UseTerminalColor),
+      m_minLevel(config.MinLevel) {}
 
 void Logger::LogDebug(std::string_view message)
 {
@@ -33,6 +40,11 @@ void Logger::LogError(std::string_view message)
 
 void Logger::log(LogLevel level, std::string_view message)
 {
+    if (level < this->m_minLevel)
+    {
+        return;
+    }
+
     const auto now = std::chrono::floor<std::chrono::seconds>(
         std::chrono::system_clock::now());
 

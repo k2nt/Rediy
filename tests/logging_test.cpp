@@ -64,3 +64,24 @@ TEST(Logging, PropagatesStreamExceptions)
     EXPECT_THROW(logger.LogWarning("message"), std::ios_base::failure);
     EXPECT_THROW(logger.LogError("message"), std::ios_base::failure);
 }
+
+TEST(Logging, FiltersMessagesBelowMinLevel)
+{
+    std::ostringstream output;
+    Logging::LogConfig config{};
+    config.MinLevel = Logging::LogLevel::Warning;
+    config.UseTerminalColor = false;
+
+    Logging::Logger logger{output, config};
+
+    logger.LogDebug("hidden debug");
+    logger.LogInfo("hidden info");
+    logger.LogWarning("visible warning");
+    logger.LogError("visible error");
+
+    const std::string text = output.str();
+    EXPECT_EQ(text.find("hidden debug"), std::string::npos);
+    EXPECT_EQ(text.find("hidden info"), std::string::npos);
+    EXPECT_NE(text.find("[WARNING] visible warning"), std::string::npos);
+    EXPECT_NE(text.find("[ERROR] visible error"), std::string::npos);
+}

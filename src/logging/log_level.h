@@ -22,6 +22,21 @@ enum class LogLevel
     Error
 };
 
+constexpr bool IsValidLogLevel(LogLevel level) noexcept
+{
+    switch (level)
+    {
+    case LogLevel::Debug:
+    case LogLevel::Info:
+    case LogLevel::Warning:
+    case LogLevel::Error:
+        return true;
+
+    default:
+        return false;
+    }
+}
+
 /**
  * Converts a LogLevel enum value to its corresponding string representation.
  *

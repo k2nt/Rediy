@@ -3,6 +3,7 @@
 #include <iosfwd>
 #include <string_view>
 
+#include "log_config.h"
 #include "log_level.h"
 
 namespace Logging
@@ -14,7 +15,12 @@ namespace Logging
 class Logger
 {
 public:
-    explicit Logger(std::ostream& output, bool isTerminalColor = true);
+    explicit Logger(
+        std::ostream& output,
+        bool isTerminalColor = true,
+        LogLevel minLevel = LogLevel::Debug);
+
+    explicit Logger(std::ostream& output, const LogConfig& config);
 
     void LogDebug(std::string_view message);
 
@@ -30,6 +36,7 @@ private:
 private:
     std::ostream& m_output;
     bool m_isTerminalColor;
+    LogLevel m_minLevel;
 };
 
-};
+}

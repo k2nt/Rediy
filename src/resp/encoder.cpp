@@ -1,5 +1,6 @@
 #include <format>
 #include <iterator>
+#include <stdexcept>
 #include <variant>
 
 #include "encoder.h"
@@ -16,8 +17,11 @@ namespace Resp
     class Encoder
     {
     public:
-        explicit Encoder(std::string& output) 
-            : m_output(output) {}
+        Encoder(
+            std::string& output,
+            const Limits& limits,
+            std::size_t nestingDepth = 0)
+            : m_output(output), m_limits(limits), m_nestingDepth(nestingDepth) {}
 
         void operator()(const DataType::SimpleString& element) const
         {
@@ -57,6 +61,11 @@ namespace Resp
 
         void operator()(const DataType::BulkString& element) const
         {
+            if (element.Value.size() > this->m_limits.MaxBulkSizeBytes)
+            {
+                throw std::invalid_argument("Bulk string exceeds max length");
+            }
+
             std::format_to(
                 std::back_inserter(this->m_output), 
                 "${}{}{}{}", 
@@ -76,6 +85,16 @@ namespace Resp
 
         void operator()(const DataType::Array& array) const
         {
+            if (array.Elements.size() > this->m_limits.MaxArrayLength)
+            {
+                throw std::invalid_argument("Array exceeds max length");
+            }
+
+            if (this->m_nestingDepth >= this->m_limits.MaxNestingDepth)
+            {
+                throw std::invalid_argument("Array exceeds max nesting depth");
+            }
+
             std::format_to(
                 std::back_inserter(this->m_output), 
                 "*{}{}", 
@@ -84,19 +103,30 @@ namespace Resp
 
             for (const auto& e : array.Elements)
             {
-                std::visit(*this, e.Value);
+                std::visit(
+                    Encoder{
+                        this->m_output,
+                        this->m_limits,
+                        this->m_nestingDepth + 1},
+                    e.Value);
             }
         }
 
     private:
         std::string& m_output;
+        const Limits& m_limits;
+        std::size_t m_nestingDepth;
     };
         
     }
 
-void AppendEncoded(const DataType::Element& element, std::string& output)
+void AppendEncoded(
+    const DataType::Element& element,
+    std::string& output,
+    const Limits& limits)
 {
-    std::visit(Encoder{output}, element.Value);
+    ValidateLimits(limits);
+    std::visit(Encoder{output, limits}, element.Value);
 }
 
 }
