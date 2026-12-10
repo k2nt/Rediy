@@ -5,7 +5,7 @@
 #include <variant>
 #include <vector>
 
-namespace Resp
+namespace Resp::Type
 {
 
 struct SimpleString
@@ -28,8 +28,11 @@ struct BulkString
     std::string Value;
 };
 
-struct NullBulkString {};
+struct NullBulkString 
+{
+};
 
+// Forward declaration for Element
 struct Element;
 
 struct Aggregate
