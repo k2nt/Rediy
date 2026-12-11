@@ -3,7 +3,7 @@
 #include <exception>
 #include <iostream>
 
-#include "config/rediy_config.h"
+#include "config/config.h"
 #include "logging/logging.h"
 #include "net/net.h"
 

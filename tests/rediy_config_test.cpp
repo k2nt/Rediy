@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-#include "config/rediy_config.h"
+#include "config/config.h"
 #include "logging/log_config.h"
 #include "net/constant/constant.h"
 #include "resp/constant/constant.h"

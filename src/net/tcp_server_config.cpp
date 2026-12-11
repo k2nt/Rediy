@@ -7,6 +7,7 @@
 #include <system_error>
 
 #include "tcp_server_config.h"
+#include "net/constant/constant.h"
 
 namespace Net
 {
@@ -58,7 +59,7 @@ void ValidateTcpServerConfig(const TcpServerConfig& config)
         throw std::invalid_argument("Buffer size must be greater than zero");
     }
 
-    if (config.ReadBufferSizeBytes > Net::Constant::MAX_BUFFER_SIZE_BYTES)
+    if (config.ReadBufferSizeBytes > Constant::MAX_BUFFER_SIZE_BYTES)
     {
         throw std::invalid_argument(
             "Buffer size exceeds the maximum buffer size");
