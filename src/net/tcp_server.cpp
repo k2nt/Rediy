@@ -94,7 +94,7 @@ void TcpServer::configureAddressReuse()
     {
         throw std::system_error(
             errno, 
-            std::generic_category(), 
+            std::generic_category(),
             "Failed to set socket options");
     }
 }
