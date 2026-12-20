@@ -4,9 +4,8 @@
 #include <variant>
 
 #include "encoder.h"
-#include "data_type/data_type.h"
+#include "data_type.h"
 #include "constant/constant.h"
-#include "util/util.h"
 
 namespace Resp
 {
@@ -23,26 +22,16 @@ namespace Resp
             std::size_t nestingDepth = 0)
             : m_output(output), m_limits(limits), m_nestingDepth(nestingDepth) {}
 
-        void operator()(const DataType::SimpleString& element) const
+        void operator()(const SimpleString& element) const
         {
-            if (Util::ContainsLineBreak(element.Value))
-            {
-                throw std::invalid_argument("Simple string contains line break");
-            }
-
             std::format_to(std::back_inserter(this->m_output), 
                 "+{}{}", 
                 element.Value, 
                 Constant::CRLF);
         }
 
-        void operator()(const DataType::SimpleError& error) const
+        void operator()(const SimpleError& error) const
         {
-            if (Util::ContainsLineBreak(error.Value))
-            {
-                throw std::invalid_argument("Simple error contains line break");
-            }
-
             std::format_to(
                 std::back_inserter(this->m_output), 
                 "-{}{}", 
@@ -50,7 +39,7 @@ namespace Resp
                 Constant::CRLF);
         }
 
-        void operator()(const DataType::Integer& element) const
+        void operator()(const Integer& element) const
         {
             std::format_to(
                 std::back_inserter(this->m_output), 
@@ -59,7 +48,7 @@ namespace Resp
                 Constant::CRLF);
         }
 
-        void operator()(const DataType::BulkString& element) const
+        void operator()(const BulkString& element) const
         {
             if (element.Value.size() > this->m_limits.MaxBulkSizeBytes)
             {
@@ -75,7 +64,7 @@ namespace Resp
                 Constant::CRLF);
         }
 
-        void operator()(const DataType::NullBulkString&) const
+        void operator()(const NullBulkString&) const
         {
             std::format_to(
                 std::back_inserter(this->m_output), 
@@ -83,7 +72,7 @@ namespace Resp
                 Constant::CRLF);
         }
 
-        void operator()(const DataType::Array& array) const
+        void operator()(const Array& array) const
         {
             if (array.Elements.size() > this->m_limits.MaxArrayLength)
             {
@@ -121,7 +110,7 @@ namespace Resp
     }
 
 void AppendEncoded(
-    const DataType::Element& element,
+    const Element& element,
     std::string& output,
     const Limits& limits)
 {

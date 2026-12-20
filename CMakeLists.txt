@@ -9,6 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(Rediy_core STATIC
     src/logging/log_config.cpp
     src/logging/logger.cpp
+    src/resp/data_type.cpp
     src/resp/encoder.cpp
     src/resp/resp_config.cpp
 )

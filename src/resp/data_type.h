@@ -5,17 +5,27 @@
 #include <variant>
 #include <vector>
 
-namespace Resp::DataType
+namespace Resp
 {
 
 struct SimpleString
 {
-    std::string Value;
+    explicit SimpleString(std::string value = {});
+
+    const std::string Value;
+
+private:
+    void validate() const;
 };
 
 struct SimpleError
 {
-    std::string Value;
+    explicit SimpleError(std::string value = {});
+
+    const std::string Value;
+
+private:
+    void validate() const;
 };
 
 struct Integer
