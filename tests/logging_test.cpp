@@ -2,6 +2,7 @@
 
 #include <regex>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 
 #include "../src/logging/logger.h"
@@ -63,6 +64,18 @@ TEST(Logging, PropagatesStreamExceptions)
     EXPECT_THROW(logger.LogInfo("message"), std::ios_base::failure);
     EXPECT_THROW(logger.LogWarning("message"), std::ios_base::failure);
     EXPECT_THROW(logger.LogError("message"), std::ios_base::failure);
+}
+
+TEST(Logging, RejectsInvalidMinimumLevel)
+{
+    std::ostringstream output;
+
+    EXPECT_THROW(
+        (Logging::Logger{
+            output,
+            true,
+            static_cast<Logging::LogLevel>(99)}),
+        std::invalid_argument);
 }
 
 TEST(Logging, FiltersMessagesBelowMinLevel)

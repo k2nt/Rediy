@@ -9,9 +9,7 @@ namespace Logging
 {
 
 Logger::Logger(std::ostream& output, bool isTerminalColor, LogLevel minLevel)
-    : m_output(output),
-      m_isTerminalColor(isTerminalColor),
-      m_minLevel(minLevel) {}
+    : Logger(output, LogConfig{minLevel, isTerminalColor}) {}
 
 Logger::Logger(std::ostream& output, const LogConfig& config)
     : m_output(output),
