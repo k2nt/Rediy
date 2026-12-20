@@ -26,8 +26,6 @@ TcpServer::TcpServer(Logging::Logger& logger, TcpServerConfig config)
 
 void TcpServer::Run()
 {
-    ValidateTcpServerConfig(this->m_config);
-
     this->bindSocketToAddress();
 
     this->listenOnSocket();

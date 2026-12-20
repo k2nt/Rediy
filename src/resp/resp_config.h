@@ -9,12 +9,19 @@ namespace Resp
 
 struct Limits
 {
-    std::size_t MaxLineLengthBytes = ::Util::Kilobytes(4);
-    std::size_t MaxBulkSizeBytes = ::Util::Megabytes(1);
-    std::size_t MaxArrayLength = 1'000;
-    std::size_t MaxNestingDepth = 8;
-};
+    Limits(
+        std::size_t maxLineLengthBytes = ::Util::Kilobytes(4),
+        std::size_t maxBulkSizeBytes = ::Util::Megabytes(1),
+        std::size_t maxArrayLength = 1'000,
+        std::size_t maxNestingDepth = 8);
 
-void ValidateLimits(const Limits& limits);
+    const std::size_t MaxLineLengthBytes;
+    const std::size_t MaxBulkSizeBytes;
+    const std::size_t MaxArrayLength;
+    const std::size_t MaxNestingDepth;
+
+private:
+    void validate() const;
+};
 
 }

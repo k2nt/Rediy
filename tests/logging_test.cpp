@@ -68,9 +68,7 @@ TEST(Logging, PropagatesStreamExceptions)
 TEST(Logging, FiltersMessagesBelowMinLevel)
 {
     std::ostringstream output;
-    Logging::LogConfig config{};
-    config.MinLevel = Logging::LogLevel::Warning;
-    config.UseTerminalColor = false;
+    const Logging::LogConfig config{Logging::LogLevel::Warning, false};
 
     Logging::Logger logger{output, config};
 

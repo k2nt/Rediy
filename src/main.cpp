@@ -13,17 +13,7 @@ int main()
     // Without this, writing to a closed client socket would generate a SIGPIPE signal and terminate the program
     std::signal(SIGPIPE, SIG_IGN);
 
-    Config::RediyConfig config{};
-
-    try
-    {
-        config.Validate();
-    }
-    catch (const std::exception& ex)
-    {
-        std::cerr << "Invalid config: " << ex.what() << '\n';
-        return EXIT_FAILURE;
-    }
+    const Config::RediyConfig config{};
 
     Logging::Logger logger{std::cout, config.Log};
 

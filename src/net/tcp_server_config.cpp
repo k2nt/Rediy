@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <string>
 #include <system_error>
+#include <utility>
 
 #include "tcp_server_config.h"
 #include "net/constant/constant.h"
@@ -12,19 +13,34 @@
 namespace Net
 {
 
-void ValidateTcpServerConfig(const TcpServerConfig& config)
+TcpServerConfig::TcpServerConfig(
+    std::string address,
+    std::uint16_t port,
+    int maxConnections,
+    std::size_t readBufferSizeBytes,
+    bool reuseAddress)
+    : Address(std::move(address)),
+      Port(port),
+      MaxConnections(maxConnections),
+      ReadBufferSizeBytes(readBufferSizeBytes),
+      ReuseAddress(reuseAddress)
 {
-    if (config.Address.empty())
+    this->validate();
+}
+
+void TcpServerConfig::validate() const
+{
+    if (this->Address.empty())
     {
         throw std::invalid_argument("Address cannot be empty");
     }
 
-    if (config.Address.size() >= INET_ADDRSTRLEN)
+    if (this->Address.size() >= INET_ADDRSTRLEN)
     {
         throw std::invalid_argument("Address is too long");
     }
 
-    if (config.Address.find('\0') != std::string::npos)
+    if (this->Address.find('\0') != std::string::npos)
     {
         throw std::invalid_argument("Address contains a null byte");
     }
@@ -32,13 +48,13 @@ void ValidateTcpServerConfig(const TcpServerConfig& config)
     in_addr parsedAddr{};
     const int addrParsed = ::inet_pton(
         AF_INET,
-        config.Address.c_str(),
+        this->Address.c_str(),
         &parsedAddr);
 
     if (addrParsed == 0)
     {
         throw std::invalid_argument(
-            std::format("Invalid IPv4 address: {}", config.Address));
+            std::format("Invalid IPv4 address: {}", this->Address));
     }
 
     if (addrParsed == -1)
@@ -49,17 +65,17 @@ void ValidateTcpServerConfig(const TcpServerConfig& config)
             "inet_pton");
     }
 
-    if (config.MaxConnections <= 0)
+    if (this->MaxConnections <= 0)
     {
         throw std::invalid_argument("Max connections must be positive");
     }
 
-    if (config.ReadBufferSizeBytes == 0)
+    if (this->ReadBufferSizeBytes == 0)
     {
         throw std::invalid_argument("Buffer size must be greater than zero");
     }
 
-    if (config.ReadBufferSizeBytes > Constant::MAX_BUFFER_SIZE_BYTES)
+    if (this->ReadBufferSizeBytes > Constant::MAX_BUFFER_SIZE_BYTES)
     {
         throw std::invalid_argument(
             "Buffer size exceeds the maximum buffer size");

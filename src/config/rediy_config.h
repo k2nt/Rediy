@@ -12,8 +12,6 @@ struct RediyConfig
     Net::TcpServerConfig Server{};
     Resp::Limits DataLimits{};
     Logging::LogConfig Log{};
-
-    void Validate() const;
 };
 
 }

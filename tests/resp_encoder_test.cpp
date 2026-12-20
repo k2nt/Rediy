@@ -97,8 +97,7 @@ TEST(RespEncoder, EncodesNullBulkString)
 
 TEST(RespEncoder, EnforcesBulkStringLengthLimit)
 {
-    Resp::Limits limits;
-    limits.MaxBulkSizeBytes = 3;
+    const Resp::Limits limits{Resp::Limits{}.MaxLineLengthBytes, 3};
 
     EXPECT_EQ(
         Encode(Resp::DataType::Element{
@@ -121,8 +120,10 @@ TEST(RespEncoder, EnforcesBulkStringLengthLimit)
 
 TEST(RespEncoder, EnforcesArrayLengthLimit)
 {
-    Resp::Limits limits;
-    limits.MaxArrayLength = 2;
+    const Resp::Limits limits{
+        Resp::Limits{}.MaxLineLengthBytes,
+        Resp::Limits{}.MaxBulkSizeBytes,
+        2};
 
     Resp::DataType::Array array;
     array.Elements.resize(
@@ -149,8 +150,11 @@ TEST(RespEncoder, EnforcesArrayLengthLimit)
 
 TEST(RespEncoder, EnforcesArrayNestingDepthLimit)
 {
-    Resp::Limits limits;
-    limits.MaxNestingDepth = 2;
+    const Resp::Limits limits{
+        Resp::Limits{}.MaxLineLengthBytes,
+        Resp::Limits{}.MaxBulkSizeBytes,
+        Resp::Limits{}.MaxArrayLength,
+        2};
 
     Resp::DataType::Array array;
     array.Elements.push_back(
@@ -169,13 +173,17 @@ TEST(RespEncoder, EnforcesArrayNestingDepthLimit)
         (void)Encode(Resp::DataType::Element{std::move(outer)}, limits),
         std::invalid_argument);
 
-    limits.MaxNestingDepth = 1;
+    const Resp::Limits shallowLimits{
+        Resp::Limits{}.MaxLineLengthBytes,
+        Resp::Limits{}.MaxBulkSizeBytes,
+        Resp::Limits{}.MaxArrayLength,
+        1};
     Resp::DataType::Array flat;
     flat.Elements.push_back(
         Resp::DataType::Element{Resp::DataType::Integer{1}});
 
     EXPECT_EQ(
-        Encode(Resp::DataType::Element{std::move(flat)}, limits),
+        Encode(Resp::DataType::Element{std::move(flat)}, shallowLimits),
         "*1\r\n:1\r\n");
 }
 
@@ -195,22 +203,6 @@ TEST(RespEncoder, EnforcesDefaultLimits)
     EXPECT_THROW(
         (void)Encode(Resp::DataType::Element{std::move(array)}),
         std::invalid_argument);
-}
-
-TEST(RespEncoder, RejectsInvalidLimitsBeforeAppending)
-{
-    Resp::Limits limits;
-    limits.MaxBulkSizeBytes = 0;
-    std::string output = "+EXISTING\r\n";
-
-    EXPECT_THROW(
-        Resp::AppendEncoded(
-            Resp::DataType::Element{Resp::DataType::BulkString{"x"}},
-            output,
-            limits),
-        std::invalid_argument);
-
-    EXPECT_EQ(output, "+EXISTING\r\n");
 }
 
 TEST(RespEncoder, EncodesEmptyArray)

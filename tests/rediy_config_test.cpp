@@ -10,98 +10,67 @@
 
 TEST(RespLimits, AcceptsDefaultAndUpperBoundLimits)
 {
-    const Resp::Limits defaults{};
-    EXPECT_NO_THROW(Resp::ValidateLimits(defaults));
+    EXPECT_NO_THROW((Resp::Limits{}));
 
-    Resp::Limits maxLimits{};
-    maxLimits.MaxLineLengthBytes = Resp::Constant::MAX_LINE_LENGTH_BYTES;
-    maxLimits.MaxBulkSizeBytes = Resp::Constant::MAX_BULK_LENGTH_BYTES;
-    maxLimits.MaxArrayLength = Resp::Constant::MAX_ARRAY_LENGTH;
-    maxLimits.MaxNestingDepth = Resp::Constant::MAX_NESTING_DEPTH;
-    EXPECT_NO_THROW(Resp::ValidateLimits(maxLimits));
+    EXPECT_NO_THROW((Resp::Limits{
+        Resp::Constant::MAX_LINE_LENGTH_BYTES,
+        Resp::Constant::MAX_BULK_LENGTH_BYTES,
+        Resp::Constant::MAX_ARRAY_LENGTH,
+        Resp::Constant::MAX_NESTING_DEPTH}));
 }
 
 TEST(RespLimits, RejectsZeroOrExcessiveLimits)
 {
-    {
-        Resp::Limits limits{};
-        limits.MaxLineLengthBytes = 0;
-        EXPECT_THROW(Resp::ValidateLimits(limits), std::invalid_argument);
-    }
+    const auto defaultLineLength = Resp::Limits{}.MaxLineLengthBytes;
+    const auto defaultBulkSize = Resp::Limits{}.MaxBulkSizeBytes;
+    const auto defaultArrayLength = Resp::Limits{}.MaxArrayLength;
 
-    {
-        Resp::Limits limits{};
-        limits.MaxLineLengthBytes = Resp::Constant::MAX_LINE_LENGTH_BYTES + 1;
-        EXPECT_THROW(Resp::ValidateLimits(limits), std::invalid_argument);
-    }
-
-    {
-        Resp::Limits limits{};
-        limits.MaxBulkSizeBytes = 0;
-        EXPECT_THROW(Resp::ValidateLimits(limits), std::invalid_argument);
-    }
-
-    {
-        Resp::Limits limits{};
-        limits.MaxBulkSizeBytes = Resp::Constant::MAX_BULK_LENGTH_BYTES + 1;
-        EXPECT_THROW(Resp::ValidateLimits(limits), std::invalid_argument);
-    }
-
-    {
-        Resp::Limits limits{};
-        limits.MaxArrayLength = 0;
-        EXPECT_THROW(Resp::ValidateLimits(limits), std::invalid_argument);
-    }
-
-    {
-        Resp::Limits limits{};
-        limits.MaxArrayLength = Resp::Constant::MAX_ARRAY_LENGTH + 1;
-        EXPECT_THROW(Resp::ValidateLimits(limits), std::invalid_argument);
-    }
-
-    {
-        Resp::Limits limits{};
-        limits.MaxNestingDepth = 0;
-        EXPECT_THROW(Resp::ValidateLimits(limits), std::invalid_argument);
-    }
-
-    {
-        Resp::Limits limits{};
-        limits.MaxNestingDepth = Resp::Constant::MAX_NESTING_DEPTH + 1;
-        EXPECT_THROW(Resp::ValidateLimits(limits), std::invalid_argument);
-    }
+    EXPECT_THROW((Resp::Limits{0}), std::invalid_argument);
+    EXPECT_THROW(
+        (Resp::Limits{Resp::Constant::MAX_LINE_LENGTH_BYTES + 1}),
+        std::invalid_argument);
+    EXPECT_THROW(
+        (Resp::Limits{defaultLineLength, 0}),
+        std::invalid_argument);
+    EXPECT_THROW(
+        (Resp::Limits{
+            defaultLineLength,
+            Resp::Constant::MAX_BULK_LENGTH_BYTES + 1}),
+        std::invalid_argument);
+    EXPECT_THROW(
+        (Resp::Limits{defaultLineLength, defaultBulkSize, 0}),
+        std::invalid_argument);
+    EXPECT_THROW(
+        (Resp::Limits{
+            defaultLineLength,
+            defaultBulkSize,
+            Resp::Constant::MAX_ARRAY_LENGTH + 1}),
+        std::invalid_argument);
+    EXPECT_THROW(
+        (Resp::Limits{
+            defaultLineLength,
+            defaultBulkSize,
+            defaultArrayLength,
+            0}),
+        std::invalid_argument);
+    EXPECT_THROW(
+        (Resp::Limits{
+            defaultLineLength,
+            defaultBulkSize,
+            defaultArrayLength,
+            Resp::Constant::MAX_NESTING_DEPTH + 1}),
+        std::invalid_argument);
 }
 
-TEST(LogConfig, AcceptsDefaultAndRejectsInvalidLevel)
+TEST(LogConfig, ValidatesOnConstruction)
 {
-    const Logging::LogConfig defaults{};
-    EXPECT_NO_THROW(Logging::ValidateLogConfig(defaults));
-
-    Logging::LogConfig invalid{};
-    invalid.MinLevel = static_cast<Logging::LogLevel>(99);
-    EXPECT_THROW(Logging::ValidateLogConfig(invalid), std::invalid_argument);
+    EXPECT_NO_THROW((Logging::LogConfig{}));
+    EXPECT_THROW(
+        (Logging::LogConfig{static_cast<Logging::LogLevel>(99)}),
+        std::invalid_argument);
 }
 
-TEST(RediyConfig, ValidatesAllSubConfigs)
+TEST(RediyConfig, ConstructsWithDefaultSubConfigs)
 {
-    const Config::RediyConfig defaults{};
-    EXPECT_NO_THROW(defaults.Validate());
-
-    {
-        Config::RediyConfig badNet{};
-        badNet.Server.ReadBufferSizeBytes = Net::Constant::MAX_BUFFER_SIZE_BYTES + 1;
-        EXPECT_THROW(badNet.Validate(), std::invalid_argument);
-    }
-
-    {
-        Config::RediyConfig badResp{};
-        badResp.DataLimits.MaxBulkSizeBytes = 0;
-        EXPECT_THROW(badResp.Validate(), std::invalid_argument);
-    }
-
-    {
-        Config::RediyConfig badLog{};
-        badLog.Log.MinLevel = static_cast<Logging::LogLevel>(99);
-        EXPECT_THROW(badLog.Validate(), std::invalid_argument);
-    }
+    EXPECT_NO_THROW((Config::RediyConfig{}));
 }

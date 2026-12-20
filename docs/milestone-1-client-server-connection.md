@@ -66,7 +66,7 @@ failure from terminating the whole server.
 2. Isolate per-client `std::system_error` inside `TcpServer::Run()`'s client-handling block so a peer reset/disconnect closes only that client.
 3. Retry `EINTR` on `::accept()`, `::recv()`, and `::send()` (saving `const int err = errno;` before any logging).
 4. Separate pure logic from syscalls (**functional core, imperative shell**):
-   - `ValidateTcpServerConfig` (`src/net/tcp_server_config.cpp`) validates `address`, `maxConnections`, and `readBufferSizeBytes` up front before `bind()`.
+   - `TcpServerConfig` validates `address`, `maxConnections`, and `readBufferSizeBytes` during construction, before `bind()`.
    - `ClassifyAcceptError(int err)` (`src/net/socket_error.h`) classifies `man 2 accept` errors into `Retry` (`EINTR`, `ECONNABORTED`, `EPROTO`), `Backoff` (`EMFILE`, `ENFILE`, `ENOBUFS`, `ENOMEM`), and `Fatal` (`EBADF`, `EINVAL`, `ENOTSOCK`, `EFAULT`, `EOPNOTSUPP`, `EWOULDBLOCK`).
 5. Add `tests/tcp_server_test.cpp` covering config validation, `ClassifyAcceptError`, and real loopback `bind()` errors (`EADDRINUSE`, `EADDRNOTAVAIL`).
 6. *(Optional)* Add `--port <n>` CLI parsing in `src/main.cpp` (supporting `--port 0` via `::getsockname()`).

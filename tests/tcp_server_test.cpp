@@ -63,29 +63,33 @@ BoundListener BindLoopbackListener()
 
 TEST(TcpServerConfig, AcceptsDefaultConfig)
 {
-    const Net::TcpServerConfig config{};
-    EXPECT_NO_THROW(Net::ValidateTcpServerConfig(config));
+    EXPECT_NO_THROW((Net::TcpServerConfig{}));
 }
 
 TEST(TcpServerConfig, AcceptsMaxReadBufferSize)
 {
-    Net::TcpServerConfig config{};
-    config.ReadBufferSizeBytes = Net::Constant::MAX_BUFFER_SIZE_BYTES;
-    EXPECT_NO_THROW(Net::ValidateTcpServerConfig(config));
+    EXPECT_NO_THROW((Net::TcpServerConfig{
+        "127.0.0.1",
+        6769,
+        16,
+        Net::Constant::MAX_BUFFER_SIZE_BYTES}));
 }
 
 TEST(TcpServerConfig, ThrowsOnZeroReadBufferSize)
 {
-    Net::TcpServerConfig config{};
-    config.ReadBufferSizeBytes = 0;
-    EXPECT_THROW(Net::ValidateTcpServerConfig(config), std::invalid_argument);
+    EXPECT_THROW((Net::TcpServerConfig{"127.0.0.1", 6769, 16, 0}),
+        std::invalid_argument);
 }
 
 TEST(TcpServerConfig, ThrowsOnReadBufferSizeExceedingMax)
 {
-    Net::TcpServerConfig config{};
-    config.ReadBufferSizeBytes = Net::Constant::MAX_BUFFER_SIZE_BYTES + 1;
-    EXPECT_THROW(Net::ValidateTcpServerConfig(config), std::invalid_argument);
+    EXPECT_THROW(
+        (Net::TcpServerConfig{
+            "127.0.0.1",
+            6769,
+            16,
+            Net::Constant::MAX_BUFFER_SIZE_BYTES + 1}),
+        std::invalid_argument);
 }
 
 TEST(AcceptErrorClassification, ClassifiesTransientErrorsAsRetry)
@@ -133,77 +137,26 @@ TEST(AcceptErrorClassification, ClassifiesOtherErrorsAsFatal)
     }
 }
 
-TEST(TcpServer, ThrowsOnZeroReadBufferSize)
+TEST(TcpServerConfig, ThrowsOnEmptyAddress)
 {
-    std::ostringstream output;
-    Logging::Logger logger{output, false};
-
-    Net::TcpServerConfig config{};
-    config.Port = 0;
-    config.ReadBufferSizeBytes = 0;
-
-    Net::TcpServer server{logger, config};
-
-    EXPECT_THROW(server.Run(), std::invalid_argument);
+    EXPECT_THROW((Net::TcpServerConfig{"", 0}), std::invalid_argument);
 }
 
-TEST(TcpServer, ThrowsOnReadBufferSizeExceedingMax)
+TEST(TcpServerConfig, ThrowsOnAddressTooLong)
 {
-    std::ostringstream output;
-    Logging::Logger logger{output, false};
-
-    Net::TcpServerConfig config{};
-    config.Port = 0;
-    config.ReadBufferSizeBytes = Net::Constant::MAX_BUFFER_SIZE_BYTES + 1;
-
-    Net::TcpServer server{logger, config};
-
-    EXPECT_THROW(server.Run(), std::invalid_argument);
+    EXPECT_THROW(
+        (Net::TcpServerConfig{std::string(INET_ADDRSTRLEN, '1'), 0}),
+        std::invalid_argument);
 }
 
-TEST(TcpServer, ThrowsOnEmptyAddress)
+TEST(TcpServerConfig, ThrowsOnAddressWithNullByte)
 {
-    std::ostringstream output;
-    Logging::Logger logger{output, false};
-
-    Net::TcpServerConfig config{};
-    config.Address = "";
-    config.Port = 0;
-
-    Net::TcpServer server{logger, config};
-
-    EXPECT_THROW(server.Run(), std::invalid_argument);
+    EXPECT_THROW(
+        (Net::TcpServerConfig{std::string("127.0.0.1\0", 10), 0}),
+        std::invalid_argument);
 }
 
-TEST(TcpServer, ThrowsOnAddressTooLong)
-{
-    std::ostringstream output;
-    Logging::Logger logger{output, false};
-
-    Net::TcpServerConfig config{};
-    config.Address = std::string(INET_ADDRSTRLEN, '1');
-    config.Port = 0;
-
-    Net::TcpServer server{logger, config};
-
-    EXPECT_THROW(server.Run(), std::invalid_argument);
-}
-
-TEST(TcpServer, ThrowsOnAddressWithNullByte)
-{
-    std::ostringstream output;
-    Logging::Logger logger{output, false};
-
-    Net::TcpServerConfig config{};
-    config.Address = std::string("127.0.0.1\0", 10);
-    config.Port = 0;
-
-    Net::TcpServer server{logger, config};
-
-    EXPECT_THROW(server.Run(), std::invalid_argument);
-}
-
-TEST(TcpServer, ThrowsOnInvalidIpv4Address)
+TEST(TcpServerConfig, ThrowsOnInvalidIpv4Address)
 {
     const std::string invalidAddresses[] = {
         "not-an-ip",
@@ -214,17 +167,7 @@ TEST(TcpServer, ThrowsOnInvalidIpv4Address)
     for (const auto& address : invalidAddresses)
     {
         SCOPED_TRACE(address);
-
-        std::ostringstream output;
-        Logging::Logger logger{output, false};
-
-        Net::TcpServerConfig config{};
-        config.Address = address;
-        config.Port = 0;
-
-        Net::TcpServer server{logger, config};
-
-        EXPECT_THROW(server.Run(), std::invalid_argument);
+        EXPECT_THROW((Net::TcpServerConfig{address, 0}), std::invalid_argument);
     }
 }
 
@@ -235,9 +178,7 @@ TEST(TcpServer, ThrowsOnPortAlreadyInUse)
     std::ostringstream output;
     Logging::Logger logger{output, false};
 
-    Net::TcpServerConfig config{};
-    config.Address = "127.0.0.1";
-    config.Port = existing.port;
+    const Net::TcpServerConfig config{"127.0.0.1", existing.port};
 
     Net::TcpServer server{logger, config};
 
@@ -257,9 +198,7 @@ TEST(TcpServer, ThrowsOnUnassignableAddress)
     std::ostringstream output;
     Logging::Logger logger{output, false};
 
-    Net::TcpServerConfig config{};
-    config.Address = "203.0.113.1";
-    config.Port = 0;
+    const Net::TcpServerConfig config{"203.0.113.1", 0};
 
     Net::TcpServer server{logger, config};
 
@@ -274,21 +213,13 @@ TEST(TcpServer, ThrowsOnUnassignableAddress)
     }
 }
 
-TEST(TcpServer, ThrowsOnNonPositiveMaxConnections)
+TEST(TcpServerConfig, ThrowsOnNonPositiveMaxConnections)
 {
     for (const int maxConnections : {0, -1})
     {
         SCOPED_TRACE(maxConnections);
-
-        std::ostringstream output;
-        Logging::Logger logger{output, false};
-
-        Net::TcpServerConfig config{};
-        config.Port = 0;
-        config.MaxConnections = maxConnections;
-
-        Net::TcpServer server{logger, config};
-
-        EXPECT_THROW(server.Run(), std::invalid_argument);
+        EXPECT_THROW(
+            (Net::TcpServerConfig{"127.0.0.1", 0, maxConnections}),
+            std::invalid_argument);
     }
 }

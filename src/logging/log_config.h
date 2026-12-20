@@ -7,10 +7,15 @@ namespace Logging
 
 struct LogConfig
 {
-    LogLevel MinLevel = LogLevel::Info;
-    bool UseTerminalColor = true;
-};
+    LogConfig(
+        LogLevel minLevel = LogLevel::Info,
+        bool useTerminalColor = true);
 
-void ValidateLogConfig(const LogConfig& config);
+    const LogLevel MinLevel;
+    const bool UseTerminalColor;
+
+private:
+    void validate() const;
+};
 
 }

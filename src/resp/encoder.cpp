@@ -125,7 +125,6 @@ void AppendEncoded(
     std::string& output,
     const Limits& limits)
 {
-    ValidateLimits(limits);
     std::visit(Encoder{output, limits}, element.Value);
 }
 

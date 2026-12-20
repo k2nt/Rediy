@@ -5,9 +5,15 @@
 namespace Logging
 {
 
-void ValidateLogConfig(const LogConfig& config)
+LogConfig::LogConfig(LogLevel minLevel, bool useTerminalColor)
+    : MinLevel(minLevel), UseTerminalColor(useTerminalColor)
 {
-    if (!IsValidLogLevel(config.MinLevel))
+    this->validate();
+}
+
+void LogConfig::validate() const
+{
+    if (!IsValidLogLevel(this->MinLevel))
     {
         throw std::invalid_argument("Invalid log level");
     }
