@@ -10,7 +10,6 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 
-#include "socket_error.h"
 #include "tcp_server.h"
 
 namespace Net
@@ -161,23 +160,29 @@ UniqueFd TcpServer::acceptConnection()
         {
             const int err = errno;
 
-            switch (ClassifyAcceptError(err))
+            switch (err)
             {
-                case AcceptErrorAction::Retry:
+                case EINTR:
+                case ECONNABORTED:
+#ifdef EPROTO
+                case EPROTO:
+#endif
                     this->m_logger.LogDebug(std::format(
                         "Transient accept error ({}); Retrying",
                         std::generic_category().message(err)));
                     continue;
 
-                case AcceptErrorAction::Backoff:
+                case EMFILE:
+                case ENFILE:
+                case ENOBUFS:
+                case ENOMEM:
                     this->m_logger.LogWarning(std::format(
                         "Accept resource limit reached ({}); Backing off",
                         std::generic_category().message(err)));
                     std::this_thread::sleep_for(std::chrono::milliseconds{100});
                     continue;
 
-                // EBADF, EFAULT, EINVAL, ENOTSOCK, EOPNOTSUPP, EWOULDBLOCK
-                case AcceptErrorAction::Fatal:
+                default:
                     throw std::system_error(
                         err,
                         std::generic_category(),

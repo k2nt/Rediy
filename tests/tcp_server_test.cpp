@@ -13,7 +13,6 @@
 #include "logging/logger.h"
 #include "net/constant/constant.h"
 #include "net/unique_fd.h"
-#include "net/socket_error.h"
 #include "net/tcp_server.h"
 #include "net/tcp_server_config.h"
 
@@ -90,51 +89,6 @@ TEST(TcpServerConfig, ThrowsOnReadBufferSizeExceedingMax)
             16,
             Net::Constant::MAX_BUFFER_SIZE_BYTES + 1}),
         std::invalid_argument);
-}
-
-TEST(AcceptErrorClassification, ClassifiesTransientErrorsAsRetry)
-{
-    for (const int err : {EINTR, ECONNABORTED})
-    {
-        SCOPED_TRACE(err);
-        EXPECT_EQ(
-            Net::ClassifyAcceptError(err),
-            Net::AcceptErrorAction::Retry);
-    }
-
-#ifdef EPROTO
-    EXPECT_EQ(
-        Net::ClassifyAcceptError(EPROTO),
-        Net::AcceptErrorAction::Retry);
-#endif
-}
-
-TEST(AcceptErrorClassification, ClassifiesResourceErrorsAsBackoff)
-{
-    for (const int err : {EMFILE, ENFILE, ENOBUFS, ENOMEM})
-    {
-        SCOPED_TRACE(err);
-        EXPECT_EQ(
-            Net::ClassifyAcceptError(err),
-            Net::AcceptErrorAction::Backoff);
-    }
-}
-
-TEST(AcceptErrorClassification, ClassifiesOtherErrorsAsFatal)
-{
-    for (const int err : {
-             EBADF,
-             EFAULT,
-             EINVAL,
-             ENOTSOCK,
-             EOPNOTSUPP,
-             EWOULDBLOCK})
-    {
-        SCOPED_TRACE(err);
-        EXPECT_EQ(
-            Net::ClassifyAcceptError(err),
-            Net::AcceptErrorAction::Fatal);
-    }
 }
 
 TEST(TcpServerConfig, ThrowsOnEmptyAddress)

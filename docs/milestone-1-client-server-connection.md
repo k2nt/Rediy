@@ -67,8 +67,8 @@ failure from terminating the whole server.
 3. Retry `EINTR` on `::accept()`, `::recv()`, and `::send()` (saving `const int err = errno;` before any logging).
 4. Separate pure logic from syscalls (**functional core, imperative shell**):
    - `TcpServerConfig` validates `address`, `maxConnections`, and `readBufferSizeBytes` during construction, before `bind()`.
-   - `ClassifyAcceptError(int err)` (`src/net/socket_error.h`) classifies `man 2 accept` errors into `Retry` (`EINTR`, `ECONNABORTED`, `EPROTO`), `Backoff` (`EMFILE`, `ENFILE`, `ENOBUFS`, `ENOMEM`), and `Fatal` (`EBADF`, `EINVAL`, `ENOTSOCK`, `EFAULT`, `EOPNOTSUPP`, `EWOULDBLOCK`).
-5. Add `tests/tcp_server_test.cpp` covering config validation, `ClassifyAcceptError`, and real loopback `bind()` errors (`EADDRINUSE`, `EADDRNOTAVAIL`).
+   - Handle `accept()` errors directly in `TcpServer::acceptConnection()`: retry transient errors (`EINTR`, `ECONNABORTED`, `EPROTO`), back off on resource errors (`EMFILE`, `ENFILE`, `ENOBUFS`, `ENOMEM`), and throw on other errors.
+5. Add `tests/tcp_server_test.cpp` covering config validation and real loopback `bind()` errors (`EADDRINUSE`, `EADDRNOTAVAIL`).
 6. *(Optional)* Add `--port <n>` CLI parsing in `src/main.cpp` (supporting `--port 0` via `::getsockname()`).
 
 **Verify:**

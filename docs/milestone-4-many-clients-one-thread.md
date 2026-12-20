@@ -17,11 +17,11 @@ through server logic.
 1. Create a small platform/socket helper header (`src/net/platform.h` or similar) isolating macOS vs. Linux differences:
    - Setting `O_NONBLOCK` via `::fcntl(fd, F_GETFL)` / `F_SETFL`.
    - Suppressing `SIGPIPE` (`MSG_NOSIGNAL` on Linux; `SO_NOSIGPIPE` on macOS, plus keeping `SIGPIPE` ignored).
-2. Update `ClassifyAcceptError` to add `WouldBlock` (`EAGAIN` / `EWOULDBLOCK`) for non-blocking `::accept()` drain loops.
+2. Update `TcpServer::acceptConnection()` to treat `EAGAIN` / `EWOULDBLOCK` as the normal end of a non-blocking `::accept()` drain loop.
 3. Add a `BoundPort()` helper using `::getsockname()` so tests can bind to `127.0.0.1:0` and discover the ephemeral port.
 
 **Verify:**
-- [ ] Unit test verifies `ClassifyAcceptError(EAGAIN)` / `ClassifyAcceptError(EWOULDBLOCK)` returns `WouldBlock`.
+- [ ] Unit test verifies the non-blocking accept loop stops normally when the accept queue is drained.
 - [ ] Unit test verifies binding to port `0` exposes a non-zero `BoundPort()`.
 
 ---
